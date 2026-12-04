@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gantryPM · Funding, approvals &amp; timeline planner</title>
+<style>
+:root{
+  color-scheme:light;
+  --brand-terracotta:#CB674C; --brand-steel:#6C95B0; --brand-grey:#DBD7D3; --brand-olive:#595421;
+  --bg:#EDEAE6; --panel:#FBFAF8; --panel-2:#F2EFEB; --border:#DBD7D3; --text:#23211A; --text-2:#57534A; --text-3:#6F695E;
+  --canvas:#F6F4F1; --accent:#CB674C; --accent-strong:#B0543A; --accent-ink:#FFFFFF; --link:#3F6F8E; --focus:#6C95B0;
+  --ok:#595421; --warn:#965A14; --err:#A8323E;
+  --st-done:#595421; --st-prog:#6C95B0; --st-plan:#8E887D; --st-blocked:#CB674C; --st-late:#A8323E;
+  --grid:#E6E2DD; --weekend:#F2EFEB;
+  --shadow:0 1px 2px rgba(35,33,26,.07),0 4px 16px rgba(35,33,26,.07);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#12110E; --panel:#1A1915; --panel-2:#23221C; --border:#35332B; --text:#ECE9E4; --text-2:#BEB9B0; --text-3:#A8A398;
+    --canvas:#1E1D18; --accent:#CB674C; --accent-strong:#B0543A; --accent-ink:#FFFFFF; --link:#9DBCD1; --focus:#8FB4CC;
+    --ok:#B3AD62; --warn:#D9A24A; --err:#E46A73;
+    --st-done:#B3AD62; --st-prog:#8FB4CC; --st-plan:#7A756B; --st-blocked:#CB674C; --st-late:#E46A73;
+    --grid:#2A2922; --weekend:#201F1A;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#12110E; --panel:#1A1915; --panel-2:#23221C; --border:#35332B; --text:#ECE9E4; --text-2:#BEB9B0; --text-3:#A8A398;
+  --canvas:#1E1D18; --accent:#CB674C; --accent-strong:#B0543A; --accent-ink:#FFFFFF; --link:#9DBCD1; --focus:#8FB4CC;
+  --ok:#B3AD62; --warn:#D9A24A; --err:#E46A73;
+  --st-done:#B3AD62; --st-prog:#8FB4CC; --st-plan:#7A756B; --st-blocked:#CB674C; --st-late:#E46A73;
+  --grid:#2A2922; --weekend:#201F1A;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:56px minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:100vh}
+main{min-width:0;min-height:0}
+#gantt,#chartBox{min-width:0}
+header{display:flex;align-items:center;gap:16px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-size:15px;letter-spacing:-.01em}
+.brand small{display:block;color:var(--text-3);font-size:11px;margin-top:-2px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:7px;cursor:pointer;color:var(--text-2);font-weight:600;display:flex;align-items:center;gap:7px}
+.seg button.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.seg button .dot{width:9px;height:9px;border-radius:50%;background:var(--text-3)}
+.seg button.on .dot{background:var(--accent)}
+.seg.sm button{padding:4px 10px;font-size:12px}
+.spacer{flex:1}
+.btn{border:1px solid var(--border);background:var(--panel);padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--panel-2)}
+.btn.primary{background:var(--accent-strong);border-color:var(--accent-strong);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn.icon{padding:5px 8px;color:var(--text-2)}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,.secnav button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+a{color:var(--link)}
+.saved{font-size:11px;color:var(--text-3)}
+.menu{position:relative}
+.menu > summary{list-style:none}
+.menu > summary::-webkit-details-marker{display:none}
+.menu .pop{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:6px;z-index:30;min-width:240px}
+.menu .pop button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:6px;cursor:pointer}
+.menu .pop button:hover{background:var(--panel-2)}
+.menu .pop button small{display:block;color:var(--text-3)}
+.menu .pop hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+.menu.left .pop{left:0;right:auto;min-width:300px}
+.projmenu summary{max-width:320px;font-weight:600}
+.projmenu summary #pname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.plist{max-height:320px;overflow:auto}
+.plist button{display:flex!important;justify-content:space-between;align-items:baseline;gap:12px}
+.plist button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist button small{flex:none}
+.plist button.cur{font-weight:700}
+.menu .pop button.danger{color:var(--err)}
+.bkhint{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--border))}
+.muted{color:var(--text-3)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--text);color:var(--panel);padding:7px 12px;border-radius:8px;font-size:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s;z-index:50}
+.toast.on{opacity:.94}
+
+/* ---------- config ---------- */
+.config{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:0;height:100%}
+.secnav{background:var(--panel);border-right:1px solid var(--border);overflow:auto;padding:8px 10px 20px}
+.secnav h4{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-3);margin:14px 8px 4px}
+.secnav button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;border:0;background:none;padding:7px 10px;border-radius:0;box-shadow:none;cursor:pointer;color:var(--text);opacity:.32;text-align:left;font-weight:400;transition:opacity .12s}
+.secnav button:hover{opacity:.7;background:none}
+.secnav button.on{opacity:1;color:var(--text);font-weight:700;background:none;box-shadow:none}
+.cnt{font-size:11px;color:var(--text-3);display:flex;gap:6px;align-items:center;font-weight:400}
+.cnt .w{color:var(--warn);font-weight:700}
+#content{overflow:auto;padding:20px 24px 40px;min-width:0}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}
+h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.help{margin:0;color:var(--text-2);max-width:820px}
+.tablewrap{overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--panel);max-height:calc(100vh - 190px);background-image:linear-gradient(90deg,transparent,rgba(0,0,0,.05) 100%);background-attachment:local,scroll;background-repeat:no-repeat;background-size:30px 100%}
+.tablewrap::-webkit-scrollbar{height:10px}.tablewrap::-webkit-scrollbar-track{background:transparent}.tablewrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px;border:2px solid var(--panel)}.tablewrap::-webkit-scrollbar-thumb:hover{background:var(--text-2)}
+table.grid{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+.grid th{position:sticky;top:0;background:var(--panel-2);text-align:left;font-size:11px;font-weight:600;color:var(--text-2);padding:8px;border-bottom:1px solid var(--border);white-space:nowrap;z-index:1}
+.grid th.cmp::after{content:" · auto";color:var(--text-3);font-weight:400}
+.grid td{padding:3px 4px;border-bottom:1px solid var(--border);vertical-align:middle}
+.grid tbody tr:last-child td{border-bottom:0}
+.grid tbody tr:hover td{background:color-mix(in srgb,var(--panel-2) 55%,transparent)}
+.grid tr.flash td{animation:flash 1.6s ease}
+@keyframes flash{0%,40%{background:color-mix(in srgb,var(--accent) 18%,transparent)}100%{background:transparent}}
+.grid input,.grid select{width:100%;border:1px solid transparent;background:transparent;padding:5px 6px;border-radius:6px}
+.grid input:hover:not(:disabled),.grid select:hover:not(:disabled){border-color:var(--border);background:var(--panel-2)}
+.grid input:disabled,.grid select:disabled{opacity:.3}
+.grid .numin{text-align:right;font-variant-numeric:tabular-nums}
+.idc{font:600 11px ui-monospace,monospace;color:var(--text-3);padding:9px 10px!important;white-space:nowrap}
+td.cmp{padding:6px 10px;font-size:12px;min-width:130px;color:var(--text-2);font-variant-numeric:tabular-nums}
+td.empty{padding:28px;text-align:center;color:var(--text-3)}
+.del{opacity:.5}.del:hover{opacity:1;color:var(--err)}
+.multi summary{cursor:pointer;padding:5px 6px;border-radius:6px;border:1px solid transparent;font:12px ui-monospace,monospace;color:var(--text-2);list-style:none;white-space:nowrap}
+.multi summary::-webkit-details-marker{display:none}
+.multi summary:hover{border-color:var(--border);background:var(--panel-2)}
+.multi .pop{display:flex;flex-direction:column;gap:2px;padding:6px;max-height:180px;overflow:auto;background:var(--panel-2);border-radius:6px;margin-top:2px;font-size:12px}
+.multi label{display:flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer}
+.multi label input{width:auto}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:2px 9px 2px 7px;border-radius:999px;font-size:11px;font-weight:600;background:var(--panel-2);border:1px solid var(--border);color:var(--text);white-space:nowrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.sw.s-done{background:var(--st-done)}.sw.s-prog{background:var(--st-prog)}.sw.s-planned{background:var(--st-plan)}.sw.s-late{background:var(--st-late)}
+.sw.s-blocked{background:repeating-linear-gradient(45deg,var(--st-blocked) 0 2px,transparent 2px 4.5px);border:1.5px solid var(--st-blocked)}
+.flag{display:block;font-size:11px;color:var(--text-2);margin-top:3px;white-space:nowrap}
+.flag::before{content:"⚠ ";color:var(--warn)}
+.flag.bad::before{content:"⛔ ";color:var(--err)}
+.flag.info::before{content:"→ ";color:var(--link)}
+.minibar{display:inline-block;vertical-align:middle;width:70px;height:6px;background:var(--panel-2);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-right:6px}
+.minibar i{display:block;height:100%;background:var(--st-done);border-radius:0 4px 4px 0}
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;max-width:1040px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:var(--text-2)}
+.form .wide{grid-column:1/-1}
+.form input,.form select,.form textarea{border:1px solid var(--border);background:var(--panel-2);border-radius:7px;padding:7px 9px;color:var(--text);font-weight:400;font-size:13px;resize:vertical}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:16px;max-width:1040px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px dashed var(--border)}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--text-2)}
+.kv span:last-child{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.check{display:flex;gap:8px;padding:3px 0;color:var(--text-2)}
+.check>b{width:16px;flex:none;text-align:center;color:var(--text-3)}
+.check.ok>b{color:var(--ok)}
+.audit{max-width:1040px}
+.audit .kv span:first-child{font:11px ui-monospace,monospace;color:var(--text-3);white-space:nowrap}
+.audit .kv span:last-child{font-weight:400;text-align:left;flex:1}
+
+/* ---------- gantt ---------- */
+#gantt{overflow:auto;padding:16px 20px 30px;height:100%}
+.top{display:grid;grid-template-columns:minmax(320px,1.15fr) minmax(0,1.6fr);gap:12px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:11px 14px}
+.tile .l{font-size:11px;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.tile .v{font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0}
+.tile .s{font-size:11px;color:var(--text-2)}
+.funnel .fr{display:grid;grid-template-columns:82px 1fr 96px;align-items:center;gap:10px;padding:3px 0}
+.funnel .fr span:first-child{color:var(--text-2);font-size:12px}
+.funnel .fr span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:12px}
+.funnel .track{height:14px;position:relative}
+.funnel .track i{position:absolute;left:0;top:0;bottom:0;background:var(--brand-steel);border-radius:0 4px 4px 0;min-width:2px}
+.metrics .fr{grid-template-columns:minmax(0,1.4fr) 1fr 110px}
+.metrics .track i{background:var(--st-done)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:4px 0 10px}
+.controls label{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);font-size:12px;cursor:pointer}
+.controls select{border:1px solid var(--border);background:var(--panel);border-radius:7px;padding:4px 8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12px;color:var(--text-2);margin-bottom:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{overflow:visible}
+.gwrap{overflow:auto;position:relative;border:1px solid var(--border);border-radius:10px;background:var(--panel);max-height:calc(100vh - 150px)}
+.ghrow{display:flex;position:sticky;top:0;z-index:3;background:var(--panel);border-bottom:1px solid var(--border);width:max-content}
+.gbrow{display:flex;width:max-content}
+.corner{position:sticky;left:0;z-index:4;background:var(--panel-2);border-right:1px solid var(--border);display:flex;align-items:flex-end;padding:0 12px 8px;font-size:11px;font-weight:600;color:var(--text-2);flex:none}
+.glabels{position:sticky;left:0;z-index:2;background:var(--panel);border-right:1px solid var(--border);flex:none}
+.gl-row{display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;border-bottom:1px solid var(--grid);white-space:nowrap;overflow:hidden;cursor:pointer}
+.gl-row:hover{background:var(--panel-2)}
+.gl-row.grp{background:var(--panel-2);font-weight:600;cursor:default;font-size:12px}
+.gl-row.grp.ms{cursor:pointer}
+.gl-row .rid{font:600 10.5px ui-monospace,monospace;color:var(--text-3);min-width:26px}
+.gl-row .nm{overflow:hidden;text-overflow:ellipsis;flex:1}
+.gb{font-style:normal;font:700 10px ui-monospace,monospace;width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;border:1.5px solid}
+.gb.ok{color:var(--ok);border-color:var(--ok)}
+.gb.bad{color:var(--err);border-color:var(--err);background:color-mix(in srgb,var(--err) 10%,transparent)}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif}
+.gh-top{font-size:11px;font-weight:600;fill:var(--text-2)}
+.gh-bot{font-size:10px;fill:var(--text-3)}
+.gh-sep{stroke:var(--border)}
+.gl{stroke:var(--grid)}
+.we{fill:var(--weekend)}
+.grpbg{fill:var(--panel-2)}
+.rowline{stroke:var(--grid)}
+.base{stroke:var(--text-3);stroke-dasharray:4 4;stroke-width:1}
+.today{stroke:var(--accent);stroke-width:2}
+.todaypill{fill:var(--accent)}
+.todaytxt{fill:var(--accent-ink);font-size:10px;font-weight:700}
+.s-done{fill:var(--st-done)}.s-prog{fill:var(--st-prog)}.s-planned{fill:var(--st-plan)}.s-late{fill:var(--st-late)}.s-blocked{fill:var(--st-blocked)}
+.ghost{opacity:.32}
+.bstroke{stroke:var(--st-blocked);stroke-width:1.5}
+.hatchbg{fill:var(--st-blocked);opacity:.22}
+.hatchln{stroke:var(--st-blocked);stroke-width:2}
+.hit{fill:transparent}
+.bar,.lane,.msk{cursor:pointer}
+.bar:hover rect:not(.hit),.bar:focus rect:not(.hit){filter:brightness(1.08)}
+.blab{font-size:11px;fill:var(--text-2)}
+.blab.strong{font-weight:600;fill:var(--text)}
+.dep{fill:none;stroke:var(--text-3);stroke-width:1.25}
+.dep.bad{stroke:var(--err);stroke-dasharray:3 3}
+.arrowhead{fill:var(--text-3)}.arrowhead.bad{fill:var(--err)}
+.ms{stroke:var(--panel);stroke-width:2}
+.ln{stroke:var(--text-3);stroke-width:2}
+.ln.dash{stroke-dasharray:3 4}
+.mk-open{fill:var(--panel);stroke:var(--text-2);stroke-width:2}
+.mk-rel{fill:var(--st-prog);stroke:var(--panel);stroke-width:2}
+.mk-exp{stroke:var(--err);stroke-width:2.2;fill:none;stroke-linecap:round}
+.duetick{stroke:var(--text-2);stroke-width:2}
+.tip{position:fixed;z-index:60;pointer-events:none;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:10px 12px;font-size:12px;max-width:340px;opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.tip b{display:block;margin-bottom:6px;font-size:13px}
+.tip .tr{display:flex;justify-content:space-between;gap:14px;padding:2px 0;border-top:1px dashed var(--border)}
+.tip .tr span:first-child{color:var(--text-3)}
+.tip .tr span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.tip .tk{margin-bottom:6px}
+.emptyst{max-width:640px;margin:60px auto;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:24px 28px}
+.emptyst h2{margin-bottom:8px}
+@media print{
+  body{overflow:visible;background:#fff}
+  .app{display:block;height:auto}
+  header .actions,.controls,.secnav{display:none!important}
+  #gantt{height:auto;overflow:visible}
+  .gwrap{max-height:none;overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="3" width="14" height="5" rx="2.5" fill="#CB674C"/><rect x="6" y="10.5" width="17" height="5" rx="2.5" fill="#6C95B0"/><rect x="11" y="18" width="13" height="5" rx="2.5" fill="#595421"/><rect x="1" y="1" width="1.5" height="24" rx=".75" fill="#DBD7D3"/></svg>
+      <b>gantryPM</b>
+    </div>
+    <details class="menu left projmenu" id="projMenu">
+      <summary class="btn" title="Switch project"><span id="pname">Untitled project</span> ▾</summary>
+      <div class="pop">
+        <div class="plist" id="plist"></div>
+        <hr>
+        <button data-act="pnew">+ New project<small>Start an empty project</small></button>
+        <button data-act="pdup">Duplicate this project<small>Copy everything into a new project</small></button>
+        <button data-act="sample">Add sample project<small>A worked example, added as a new project</small></button>
+        <hr>
+        <button data-act="pdel" class="danger">Delete this project<small>Removes it from this browser</small></button>
+      </div>
+    </details>
+    <div class="seg tabs" role="tablist">
+      <button data-tab="config" role="tab"><span class="dot"></span>Config</button>
+      <button data-tab="gantt" role="tab"><span class="dot"></span>Gantt</button>
+    </div>
+    <div class="spacer"></div>
+    <span class="saved" id="saved"></span>
+    <button class="btn sm bkhint" data-act="fsreconnect" id="fsBtn" hidden>⚠ Reconnect folder</button>
+    <button class="btn sm bkhint" data-act="backup" id="bkHint" hidden title="Your projects live only in this browser. A backup file protects them if browser data is cleared.">⚠ Back up</button>
+    <div class="actions" style="display:flex;gap:8px;align-items:center">
+      <details class="menu">
+        <summary class="btn">Export ▾</summary>
+        <div class="pop">
+          <button data-act="xlsx">Excel workbook (.xlsx)<small>This project: summary, Gantt, one sheet per section</small></button>
+          <button data-act="export">This project (.json)<small>Can be imported back as a project</small></button>
+          <hr>
+          <button data-act="backup">Back up all projects (.json)<small>One file with every project — restore with Import</small></button>
+        </div>
+      </details>
+      <button class="btn" data-act="import" title="Import a project or a full backup (.json)">Import</button>
+      <button class="btn icon" data-act="theme" id="themeBtn" title="Theme: auto">◐</button>
+      <details class="menu">
+        <summary class="btn icon" aria-label="More">⋯</summary>
+        <div class="pop">
+          <button data-act="print">Print / save as PDF<small>Prints the current tab</small></button>
+          <hr>
+          <button data-act="clear">Clear this project<small>Empty every section of the current project</small></button>
+        </div>
+      </details>
+    </div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </header>
+  <main style="min-height:0">
+    <section class="config" id="config">
+      <nav class="secnav" id="nav" aria-label="Config sections"></nav>
+      <div id="content"></div>
+    </section>
+    <section id="gantt" hidden></section>
+  </main>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="toast" id="toast"></div>
+<datalist id="ccy"><option>USD</option><option>EUR</option><option>GBP</option><option>INR</option><option>AUD</option><option>CAD</option><option>SGD</option><option>JPY</option><option>CHF</option></datalist>
+
+<script>
+/* ============ utils ============ */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const has=v=>v!==''&&v!=null&&isFinite(parseFloat(v));
+const DAY=864e5;
+const dnum=s=>{if(!s)return null;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return m?Date.UTC(+m[1],m[2]-1,+m[3])/DAY:null};
+const diso=n=>new Date(n*DAY).toISOString().slice(0,10);
+const today=()=>{const t=new Date();return Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/DAY};
+const fmtD=n=>n==null?'—':new Date(n*DAY).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+function money(v){if(v===''||v==null||!isFinite(v))return '—';try{return new Intl.NumberFormat(undefined,{style:'currency',currency:(S.project.currency||'USD').toUpperCase(),maximumFractionDigits:0}).format(v)}catch(e){return Math.round(v).toLocaleString()}}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)}
+const idx=c=>Object.fromEntries(S[c].map(r=>[r.id,r]));
+const lbl=r=>r?(r.name||r.title||''):'';
+
+/* ============ state ============ */
+const OLDKEY='planloom-v1', IDX='gantrypm-index-v1', PKEY=id=>'gantrypm-p-'+id, UIKEY='gantrypm-ui-v1', CFGKEY='gantrypm-settings-v1';
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){localStorage.setItem(k,v)},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+/* the app was called planLOOM before: copy its saved projects and settings across once (the old keys are left in place as a fallback) */
+(function migratePlanloom(){
+  if(store.get(IDX))return;
+  try{const ix=JSON.parse(store.get('planloom-index-v2'));if(!ix||!Array.isArray(ix.projects)||!ix.projects.length)return;
+    for(const p of ix.projects){const d=store.get('planloom-p-'+p.id);if(d!=null)store.set(PKEY(p.id),d)}
+    for(const [o,n] of [['planloom-ui-v1',UIKEY],['planloom-settings-v1',CFGKEY]]){const v=store.get(o);if(v!=null&&store.get(n)==null)store.set(n,v)}
+    store.set(IDX,JSON.stringify(ix));
+  }catch(e){}
+})();
+const newPid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const COLS=['metrics','people','sources','lines','funds','approvals','milestones','tasks','risks','changes'];
+const blank=()=>({project:{name:'',goal:'',sponsor:'',owner:'',start:'',end:'',currency:'USD',notes:''},...Object.fromEntries(COLS.map(c=>[c,[]])),audit:[]});
+function norm(s){const b=blank();const o=Object.assign(b,s);o.project=Object.assign(blank().project,s.project||{});COLS.concat('audit').forEach(c=>{if(!Array.isArray(o[c]))o[c]=[]});return o}
+/* project index: {active, projects:[{id,name,updated}], lastBackup} — each project's data lives under its own key */
+function loadIndex(){
+  let ix=null;try{ix=JSON.parse(store.get(IDX))}catch(e){}
+  if(!ix||!Array.isArray(ix.projects))ix={active:null,projects:[],lastBackup:null};
+  if(!ix.projects.length){ // migrate single-project data from the first version (old key is left in place as a fallback)
+    try{const old=JSON.parse(store.get(OLDKEY));if(old&&old.project){const s=norm(old),id=newPid();store.set(PKEY(id),JSON.stringify(s));ix.projects.push({id,name:s.project.name||'Untitled project',updated:new Date().toISOString()});ix.active=id;store.set(IDX,JSON.stringify(ix))}}catch(e){}
+  }
+  if(!ix.projects.length){const id=newPid();ix.projects.push({id,name:'Untitled project',updated:new Date().toISOString()});ix.active=id}
+  if(!ix.projects.some(p=>p.id===ix.active))ix.active=ix.projects[0].id;
+  return ix;
+}
+function loadProject(id){try{const s=JSON.parse(store.get(PKEY(id)));if(s&&typeof s==='object')return norm(s)}catch(e){}return blank()}
+let IX=loadIndex();
+let S=loadProject(IX.active);
+let ui={tab:'config',sec:'project',scale:'auto',group:'milestone',deps:true,funds:true,appr:true,issues:false,view:'chart',theme:'auto'};
+try{Object.assign(ui,JSON.parse(localStorage.getItem(UIKEY)||'{}'))}catch(e){}
+let saveT;
+let dirty=false;
+function save(){dirty=true;clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
+const hhmm=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+function saveNow(){
+  clearTimeout(saveT);dirty=false;
+  const e=IX.projects.find(p=>p.id===IX.active);if(e){e.name=S.project.name||'Untitled project';e.updated=new Date().toISOString()}
+  let cached=true;
+  try{store.set(PKEY(IX.active),JSON.stringify(S));store.set(IDX,JSON.stringify(IX))}catch(err){cached=false}
+  if(FS.state==='connected'){FS.pending=true;fsWrite(IX.active)}
+  setSavedLabel(cached);
+  renderProjMenu();updateBackupHint();
+}
+function setSavedLabel(cached=true){
+  const el=$('#saved');if(!el)return;
+  if(FS.state==='connected')el.textContent=FS.pending?'Saving to folder…':`Saved to “${FS.dir.name}” ${hhmm()}`;
+  else if(CFG.mode==='folder')el.textContent=cached?`⚠ Folder not connected — saved in browser only ${hhmm()}`:'⚠ Not saved — reconnect the folder or use Export';
+  else el.textContent=cached?`Saved in browser ${hhmm()}`:'⚠ Not saved — browser storage unavailable. Use Export or choose a folder (Config → Storage).';
+}
+function saveIndex(){try{store.set(IDX,JSON.stringify(IX))}catch(e){}}
+window.addEventListener('beforeunload',e=>{if(dirty)saveNow();if(FS.pending){e.preventDefault();e.returnValue=''}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)saveNow()});
+
+/* ============ folder storage (File System Access API, Edge/Chrome) ============
+   Each project is one file "<Name>-<id>.gantrypm.json" in the chosen folder. The browser copy is kept as a cache/fallback.
+   The folder handle is remembered in IndexedDB; after a browser restart the browser may need one click to re-allow access.
+   Files from the planLOOM days ("*.planloom.json") are read too, and renamed to the new extension on connect. */
+const EXT='.gantrypm.json', OLDEXT='.planloom.json';
+let CFG={mode:'browser',folderName:''};try{Object.assign(CFG,JSON.parse(store.get(CFGKEY)||'{}'))}catch(e){}
+const saveCFG=()=>{try{store.set(CFGKEY,JSON.stringify(CFG))}catch(e){}};
+const FS={supported:typeof window.showDirectoryPicker==='function',dir:null,state:'off',files:{},chain:Promise.resolve(),pending:false,err:''};
+function idbOpen(name='gantrypm'){return new Promise((res,rej)=>{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbDo(mode,fn,name){const db=await idbOpen(name);return new Promise((res,rej)=>{const tx=db.transaction('kv',mode),rq=fn(tx.objectStore('kv'));tx.oncomplete=()=>{db.close();res(rq&&rq.result)};tx.onerror=()=>{db.close();rej(tx.error)}})}
+const idbGet=k=>idbDo('readonly',s=>s.get(k)), idbSet=(k,v)=>idbDo('readwrite',s=>s.put(v,k)), idbDel=k=>idbDo('readwrite',s=>s.delete(k));
+const slug=s=>(s||'Untitled project').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_').slice(0,60)||'project';
+const fileNameFor=(id,name)=>`${slug(name)}-${id.slice(-5)}${EXT}`;
+async function fsInit(){
+  if(!FS.supported){if(CFG.mode==='folder'){FS.state='unsupported';fsUI()}return}
+  try{
+    let h=await idbGet('dir'); // the remembered folder is the source of truth for "folder mode"
+    if(!h&&CFG.mode==='folder'){h=await idbDo('readonly',s=>s.get('dir'),'planloom');if(h)await idbSet('dir',h)} // folder chosen under the old planLOOM name
+    if(!h){if(CFG.mode==='folder'){CFG.mode='browser';saveCFG()}FS.state='off';fsUI();return}
+    FS.dir=h;CFG.mode='folder';CFG.folderName=h.name;saveCFG();
+    if(await h.queryPermission({mode:'readwrite'})==='granted')await fsConnect();
+    else FS.state='needs-permission';
+  }catch(e){FS.state='error';FS.err=e.message}
+  fsUI();
+}
+async function fsChoose(){
+  if(!FS.supported)return alert('Folder storage needs Microsoft Edge or Google Chrome.');
+  let h;
+  try{h=await window.showDirectoryPicker({id:'gantrypm',mode:'readwrite',startIn:'documents'})}catch(e){if(e.name!=='AbortError')alert('Could not use that folder: '+e.message);return}
+  try{
+    if(dirty)saveNow();
+    FS.dir=h;FS.files={};await idbSet('dir',h);CFG.mode='folder';CFG.folderName=h.name;saveCFG();
+    await fsConnect();toast(`Projects are now saved in “${h.name}”`);
+  }catch(e){FS.state='error';FS.err=e.message;alert('Could not use that folder: '+e.message)}
+  fsUI();
+}
+async function fsReconnect(){
+  if(!FS.dir)return fsChoose();
+  try{if(await FS.dir.requestPermission({mode:'readwrite'})==='granted'){await fsConnect();toast(`Reconnected to “${FS.dir.name}”`)}else toast('Access to the folder was not allowed')}
+  catch(e){FS.state='error';FS.err=e.message}
+  fsUI();
+}
+async function fsStop(){
+  if(!confirm(`Stop saving to the folder “${CFG.folderName}”?\n\nYour projects stay in this browser, and the files already in the folder are left untouched.`))return;
+  await FS.chain.catch(()=>{});
+  CFG.mode='browser';CFG.folderName='';saveCFG();FS.dir=null;FS.state='off';FS.files={};
+  try{await idbDel('dir')}catch(e){}
+  fsUI();setSavedLabel();toast('Projects are now saved in this browser only');
+}
+async function fsReadFolder(){
+  const found={};
+  for await(const [name,h] of FS.dir.entries()){
+    if(h.kind!=='file'||!(name.endsWith(EXT)||name.endsWith(OLDEXT)))continue;
+    try{const f=await h.getFile(),o=JSON.parse(await f.text());
+      if(o&&o.id&&o.data&&o.data.project){const upd=o.updated||new Date(f.lastModified).toISOString();
+        if(found[o.id]&&Date.parse(found[o.id].updated)>=Date.parse(upd))continue;
+        found[o.id]={file:name,updated:upd,lastMod:f.lastModified,data:o.data}}}catch(e){}
+  }
+  return found;
+}
+async function fsConnect(){
+  FS.state='connecting';fsUI();
+  const found=await fsReadFolder();
+  FS.files={};
+  const isBlank=id=>{const d=id===IX.active?S:loadProject(id);return !(d.project.name||COLS.some(c=>d[c].length))};
+  for(const [id,fp] of Object.entries(found)){
+    FS.files[id]={name:fp.file,lastMod:fp.lastMod};
+    const ent=IX.projects.find(p=>p.id===id);
+    if(ent&&Date.parse(ent.updated)>Date.parse(fp.updated)+1000)continue; // browser copy is newer: pushed below
+    try{store.set(PKEY(id),JSON.stringify(norm(fp.data)))}catch(e){}
+    const meta={id,name:fp.data.project.name||'Untitled project',updated:fp.updated};
+    if(ent)Object.assign(ent,meta);else IX.projects.push(meta);
+    FS.loaded=FS.loaded||{};FS.loaded[id]=norm(fp.data);
+  }
+  // an empty placeholder project is dropped when the folder already has projects
+  if(Object.keys(found).length)for(const p of [...IX.projects])if(!found[p.id]&&isBlank(p.id)){IX.projects=IX.projects.filter(x=>x!==p);store.del(PKEY(p.id))}
+  if(!IX.projects.length)IX.projects.push({id:newPid(),name:'Untitled project',updated:new Date().toISOString()});
+  if(!IX.projects.some(p=>p.id===IX.active))IX.active=[...IX.projects].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated))[0].id;
+  S=(FS.loaded&&FS.loaded[IX.active])||loadProject(IX.active);FS.loaded=null;
+  FS.state='connected';saveIndex();
+  // copy browser-only projects (and ones edited while the folder was disconnected) into the folder
+  for(const p of IX.projects){const fp=found[p.id];if(!fp||Date.parse(p.updated)>Date.parse(fp.updated)+1000||fp.file.endsWith(OLDEXT)){if(!fp&&isBlank(p.id))continue;FS.pending=true;fsWrite(p.id)}}
+  await FS.chain;
+  render();
+}
+function fsWrite(id){FS.chain=FS.chain.then(()=>fsWriteNow(id)).catch(e=>{FS.state='error';FS.err=e.message;FS.pending=false;fsUI();setSavedLabel()});return FS.chain}
+async function fsWriteNow(id){
+  if(FS.state!=='connected')return;
+  const ent=IX.projects.find(p=>p.id===id);if(!ent)return;
+  let data=id===IX.active?S:loadProject(id);
+  const cur=FS.files[id];
+  if(cur){ // changed on disk by something else (e.g. OneDrive sync from another computer)?
+    try{const f=await (await FS.dir.getFileHandle(cur.name)).getFile();
+      if(f.lastModified>cur.lastMod+1500){const o=JSON.parse(await f.text());
+        if(!confirm(`The file “${cur.name}” was changed outside gantryPM since it was last opened here.\n\nOK — overwrite it with the version open here\nCancel — load the version from the folder instead`)){
+          const d=norm(o.data);try{store.set(PKEY(id),JSON.stringify(d))}catch(e){}
+          ent.updated=o.updated||new Date(f.lastModified).toISOString();ent.name=d.project.name||'Untitled project';FS.files[id].lastMod=f.lastModified;saveIndex();
+          if(id===IX.active){S=d;render()}
+          FS.pending=false;setSavedLabel();return}}}
+    catch(e){if(e.name!=='NotFoundError')throw e}
+  }
+  const want=fileNameFor(id,data.project.name);
+  const fh=await FS.dir.getFileHandle(want,{create:true}),w=await fh.createWritable();
+  await w.write(JSON.stringify({gantrypmFile:1,id,name:data.project.name||'Untitled project',updated:ent.updated,data},null,1));await w.close();
+  const lm=(await fh.getFile()).lastModified;
+  if(cur&&cur.name!==want){try{await FS.dir.removeEntry(cur.name)}catch(e){}}
+  FS.files[id]={name:want,lastMod:lm};FS.pending=false;setSavedLabel();if(ui.sec==='storage'&&ui.tab==='config')renderStorage();
+}
+function fsRemove(id){const cur=FS.files[id];if(FS.state!=='connected'||!cur)return;delete FS.files[id];FS.chain=FS.chain.then(()=>FS.dir.removeEntry(cur.name)).catch(()=>{})}
+function fsUI(){
+  const b=$('#fsBtn');
+  if(b){b.hidden=!(CFG.mode==='folder'&&(FS.state==='needs-permission'||FS.state==='error'));b.textContent=FS.state==='error'?'⚠ Folder error':'⚠ Reconnect folder';b.title=FS.state==='error'?FS.err:`Click to allow gantryPM to use the folder “${CFG.folderName}” again`}
+  setSavedLabel();
+  if(ui.tab==='config'&&ui.sec==='storage')renderStorage();
+}
+function saveUI(){try{localStorage.setItem(UIKEY,JSON.stringify(ui))}catch(e){}}
+function log(msg){S.audit.unshift({t:new Date().toISOString(),msg});if(S.audit.length>500)S.audit.length=500;save()}
+
+/* ============ schema ============ */
+const GATES=['None','$ only','Approval only','$ + Approval'];
+const APPR=['Pending','Approved','Approved w/ conditions','Rejected','Expired','Revoked'];
+const SUBJ=['Funding','Scope','Milestone sign-off','Change','Task','Other'];
+const CATS=['Labour','Equipment','Software','Services','Travel','Facilities','Contingency','Other'];
+const LMH=['Low','Medium','High'];
+const needM=g=>g==='$ only'||g==='$ + Approval', needA=g=>g==='Approval only'||g==='$ + Approval';
+const fd=(k,l,t,o={})=>({k,l,t,...o});
+const SL={done:'Done',prog:'In progress',planned:'Planned',blocked:'Blocked',late:'Overdue'};
+const chip=(cls,label)=>`<span class="chip"><span class="sw s-${cls}"></span>${esc(label)}</span>`;
+const flags=(arr,cls='')=>arr.map(x=>`<span class="flag ${cls}">${esc(x)}</span>`).join('');
+
+const SCHEMA={
+  metrics:{label:'Goal metrics',one:'metric',prefix:'K',help:'How you will know the goal has been met. Give every metric a baseline, a target and a date, then keep “Current” up to date.',
+    fields:[fd('name','Metric','text',{w:240}),fd('unit','Unit','text',{w:90}),fd('baseline','Baseline','num'),fd('target','Target','num'),fd('current','Current','num'),fd('due','Target date','date')],
+    computed:[{l:'Progress',f:r=>{if(!has(r.target)||!has(r.baseline)||num(r.target)===num(r.baseline))return '<span class="muted">Set baseline & target</span>';const p=Math.max(0,Math.min(1,(num(r.current)-num(r.baseline))/(num(r.target)-num(r.baseline))));return `<span class="minibar"><i style="width:${p*100}%"></i></span>${Math.round(p*100)}%`}}]},
+  people:{label:'People & roles',one:'person',prefix:'P',help:'Owners and approvers. The approval limit is the largest amount this person can approve alone; approvals above it are flagged.',
+    fields:[fd('name','Name','text',{w:170}),fd('role','Role','text',{w:190}),fd('limit','Approval limit','money'),fd('capacity','Capacity %','pct'),fd('contact','Contact','text',{w:180})],
+    computed:[{l:'Owns',f:(r)=>{const t=S.tasks.filter(x=>x.owner===r.id).length,m=S.milestones.filter(x=>x.owner===r.id).length;return `${t} task${t===1?'':'s'} · ${m} milestone${m===1?'':'s'}`}},
+              {l:'Approvals waiting',f:(r)=>{const n=S.approvals.filter(a=>a.approver===r.id&&(a.status||'Pending')==='Pending').length;return n?`${n} pending`:'<span class="muted">none</span>'}}]},
+  sources:{label:'Funding sources',one:'source',prefix:'S',help:'Where the money comes from. Record any restrictions on what it may be spent on, and when it must be used by.',
+    fields:[fd('name','Source','text',{w:220}),fd('amount','Total available','money'),fd('restrictions','Restrictions','text',{w:300}),fd('expiry','Use by','date')],
+    computed:[{l:'In budget lines',f:(r,an)=>money(an.srcAlloc[r.id]||0)},{l:'Unallocated',f:(r,an)=>{const u=num(r.amount)-(an.srcAlloc[r.id]||0);return money(u)+(u<0?flags(['Over-allocated'],'bad'):'')}}]},
+  lines:{label:'Budget lines',one:'budget line',prefix:'L',help:'How the money is split up. Each line draws on one funding source; fund requests are made against a line.',
+    fields:[fd('name','Budget line','text',{w:220}),fd('source','Funding source','ref',{ref:'sources'}),fd('category','Category','select',{o:CATS}),fd('budget','Budget','money')],
+    computed:[{l:'Approved',f:(r,an)=>money(an.lineSum[r.id]?.ap||0)},{l:'Released',f:(r,an)=>money(an.lineSum[r.id]?.rel||0)},{l:'Committed',f:(r,an)=>money(an.lineSum[r.id]?.com||0)},{l:'Paid',f:(r,an)=>money(an.lineSum[r.id]?.paid||0)},
+              {l:'Uncommitted',f:(r,an)=>{const s=an.lineSum[r.id]||{};const u=num(r.budget)-(s.com||0);return money(u)+((s.ap||0)>num(r.budget)&&num(r.budget)?flags(['Approved exceeds budget'],'bad'):'')}}]},
+  funds:{label:'Fund requests',one:'fund request',prefix:'F',help:'Each tranche of money moves Requested → Approved → Released → Committed → Invoiced → Paid. Enter cumulative amounts: “Committed” includes anything already invoiced or paid. Money given back goes in “Returned”.',
+    fields:[fd('title','Request','text',{w:220}),fd('line','Budget line','ref',{ref:'lines'}),fd('approval','Approval','ref',{ref:'approvals'}),fd('requested','Requested','money'),fd('approved','Approved','money'),fd('released','Released','money'),fd('committed','Committed','money'),fd('invoiced','Invoiced','money'),fd('spent','Paid','money'),fd('returned','Returned','money'),
+            fd('requestDate','Requested on','date'),fd('releaseDate','Released on','date'),fd('expiry','Funds expire','date'),fd('trigger','Released at milestone','ref',{ref:'milestones'})],
+    computed:[{l:'Stage',f:(r,an)=>{const fi=an.fundInfo[r.id];return chip(fi.cls,fi.stage)}},{l:'Available to commit',f:(r,an)=>money(an.fundInfo[r.id].avail)},{l:'Checks',f:(r,an)=>{const fi=an.fundInfo[r.id];return (fi.warn.length?flags(fi.warn):'')+(fi.notes.length?flags(fi.notes,'info'):'')||'<span class="muted">OK</span>'}}]},
+  approvals:{label:'Approvals',one:'approval',prefix:'A',help:'Every decision someone has to make: releasing money, changing scope, signing off a milestone. “Seq” orders approvals that must happen one after another.',
+    fields:[fd('title','Approval','text',{w:230}),fd('subject','Type','select',{o:SUBJ}),fd('amount','Amount','money'),fd('approver','Approver','ref',{ref:'people'}),fd('order','Seq','num',{w:64}),fd('status','Status','select',{o:APPR}),fd('requested','Requested','date'),fd('due','Decision due','date'),fd('decided','Decided on','date'),fd('conditions','Conditions / notes','text',{w:240})],
+    computed:[{l:'Checks',f:(r,an)=>{const a=an.apprInfo[r.id];return a.flags.length?flags(a.flags):'<span class="muted">OK</span>'}}]},
+  milestones:{label:'Milestones',one:'milestone',prefix:'M',help:'Points where something verifiable is delivered. Status is calculated from the tasks linked to it, and from its sign-off approval.',
+    fields:[fd('name','Milestone','text',{w:230}),fd('due','Due','date'),fd('owner','Owner','ref',{ref:'people'}),fd('acceptance','Acceptance criteria','text',{w:300}),fd('signoff','Sign-off approval','ref',{ref:'approvals'})],
+    computed:[{l:'Tasks done',f:(r,an)=>{const m=an.ms[r.id];return `${m.done} / ${m.total}`}},{l:'Status',f:(r,an)=>{const m=an.ms[r.id];return chip(m.cls,m.st)+(m.late.length?flags([`${m.late.join(', ')} end after due date`]):'')+(m.funds.length?flags([`Releases ${m.funds.join(', ')}`],'info'):'')}}]},
+  tasks:{label:'Tasks',one:'task',prefix:'T',help:'The work. Pick a gate: does the task need money released, an approval, both, or neither? Link the fund request / approval that unblocks it. Tasks drawing on the same fund are covered in start-date order.',
+    fields:[fd('name','Task','text',{w:220}),fd('owner','Owner','ref',{ref:'people'}),fd('milestone','Milestone','ref',{ref:'milestones'}),fd('start','Start','date'),fd('end','End','date'),fd('gate','Gate','select',{o:GATES,w:130}),
+            fd('fund','Fund request','ref',{ref:'funds',when:r=>needM(r.gate)}),fd('cost','Cost','money',{when:r=>needM(r.gate)}),fd('approval','Approval','ref',{ref:'approvals',when:r=>needA(r.gate)}),fd('deps','Depends on','multi',{ref:'tasks',w:120}),fd('external','External input','text',{w:170}),fd('pct','% done','pct',{w:80})],
+    computed:[{l:'State',f:(r,an)=>{const s=an.ts[r.id];return chip(s.state,s.label)+flags(s.reasons,'bad')+flags(s.warn)}}]},
+  risks:{label:'Risks & issues',one:'entry',prefix:'R',help:'Risks (might happen), issues (happening now), assumptions (taken as true) and blockers. Link to the task they threaten.',
+    fields:[fd('kind','Type','select',{o:['Risk','Issue','Assumption','Blocker']}),fd('title','Description','text',{w:260}),fd('likelihood','Likelihood','select',{o:LMH}),fd('impact','Impact','select',{o:LMH}),fd('owner','Owner','ref',{ref:'people'}),fd('task','Affects task','ref',{ref:'tasks'}),fd('mitigation','Mitigation / response','text',{w:260}),fd('status','Status','select',{o:['Open','Mitigating','Closed']})],
+    computed:[{l:'Score',f:r=>{const v={Low:1,Medium:2,High:3};const s=(v[r.likelihood]||0)*(v[r.impact]||0);if(!s)return '<span class="muted">—</span>';const c=s>=6?'late':s>=3?'blocked':'done';return chip(c,`${s} · ${s>=6?'High':s>=3?'Medium':'Low'}`)}}]},
+  changes:{label:'Change requests',one:'change',prefix:'C',help:'Proposed changes to scope, budget or timeline. Approved changes adjust the baseline shown in the project summary.',
+    fields:[fd('title','Change','text',{w:230}),fd('scope','Scope impact','text',{w:260}),fd('budgetDelta','Budget Δ','money'),fd('daysDelta','Days Δ','num'),fd('approval','Approval','ref',{ref:'approvals'}),fd('status','Status','select',{o:['Proposed','Approved','Rejected','Implemented']})],
+    computed:[{l:'Approval status',f:(r,an)=>{const a=an.A[r.approval];return a?`${esc(a.id)} · ${esc(a.status||'Pending')}`:'<span class="muted">none linked</span>'}}]}
+};
+const NAV=[['Definition',['project','metrics','people']],['Money',['sources','lines','funds']],['Control',['approvals','changes']],['Delivery',['milestones','tasks','risks']],['History',['audit']],['Settings',['storage']]];
+const NAMES={project:'Project & goal',audit:'Audit log',storage:'Storage'};
+
+/* ============ analysis ============ */
+function analyze(){
+  const td=today(), A=idx('approvals'), F=idx('funds'), T=idx('tasks'), M=idx('milestones'), P=idx('people');
+  const apprOk=a=>!!a&&/^Approved/.test(a.status||'');
+  const fundInfo={}, lineSum={}, srcAlloc={}, apprInfo={}, ts={}, ms={};
+  S.lines.forEach(l=>{if(l.source)srcAlloc[l.source]=(srcAlloc[l.source]||0)+num(l.budget)});
+  for(const f of S.funds){
+    const req=num(f.requested),ap=num(f.approved),rel=num(f.released),com=num(f.committed),inv=num(f.invoiced),paid=num(f.spent),ret=num(f.returned);
+    const warn=[],notes=[];
+    if(req&&ap>req)warn.push('Approved > requested');
+    if(rel>ap)warn.push('Released > approved');
+    if(com>rel-ret)warn.push('Committed > released');
+    if(inv>com)warn.push('Invoiced > committed');
+    if(paid>inv)warn.push('Paid > invoiced');
+    const avail=rel-ret-com, ex=dnum(f.expiry), expired=ex!=null&&ex<td;
+    if(expired&&avail>0)warn.push(`${money(avail)} expired unused`);
+    else if(ex!=null&&ex-td<=30&&avail>0)warn.push(`Expires in ${ex-td} days`);
+    const a=A[f.approval];
+    if(rel>0&&f.approval&&!apprOk(a))warn.push('Released without approval');
+    if(!f.approval&&(req||ap))notes.push('No approval linked');
+    if(f.trigger&&rel===0)notes.push(`Waits for ${f.trigger}${M[f.trigger]&&ms[f.trigger]?'':''}`);
+    let stage='Draft',cls='planned';
+    if(paid>0&&paid>=com&&com>0){stage='Fully paid';cls='done'}
+    else if(paid>0){stage='Paying';cls='prog'}
+    else if(com>0){stage='Committed';cls='prog'}
+    else if(rel>0){stage='Released';cls='prog'}
+    else if(ap>0){stage='Approved';cls='planned'}
+    else if(req>0){stage=a&&a.status==='Rejected'?'Rejected':'Requested';cls=stage==='Rejected'?'late':'planned'}
+    if(expired&&avail>0){stage='Expired';cls='late'}
+    fundInfo[f.id]={req,ap,rel,com,inv,paid,ret,avail,expired,warn,notes,stage,cls};
+    if(f.line){const s=lineSum[f.line]||(lineSum[f.line]={ap:0,rel:0,com:0,paid:0});s.ap+=ap;s.rel+=rel-ret;s.com+=com;s.paid+=paid}
+  }
+  for(const a of S.approvals){
+    const fl=[], st=a.status||'Pending', due=dnum(a.due);
+    if(st==='Pending'&&due!=null&&due<td)fl.push(`Decision ${td-due}d overdue`);
+    const p=P[a.approver];
+    if(p&&has(p.limit)&&num(a.amount)>num(p.limit))fl.push(`Above ${p.name||p.id}'s limit (${money(num(p.limit))})`);
+    if(!a.approver)fl.push('No approver');
+    if(/^Approved|Rejected/.test(st)&&!a.decided)fl.push('No decision date');
+    if(st==='Approved w/ conditions'&&!a.conditions)fl.push('Conditions not recorded');
+    if(has(a.order)&&/^Approved/.test(st)){const prior=S.approvals.filter(b=>b!==a&&b.subject===a.subject&&has(b.order)&&num(b.order)<num(a.order)&&!apprOk(b));if(prior.length)fl.push(`Approved before ${prior.map(b=>b.id).join(', ')}`)}
+    apprInfo[a.id]={flags:fl,overdue:st==='Pending'&&due!=null&&due<td};
+  }
+  const use={}, sorted=[...S.tasks].sort((a,b)=>(dnum(a.start)??1e9)-(dnum(b.start)??1e9));
+  const pStart=dnum(S.project.start), pEnd=dnum(S.project.end);
+  // Detect circular dependencies: use depth-first search
+  const inCycle=new Set(),visited=new Set(),recStack=new Set();
+  const dfs=(id)=>{if(inCycle.has(id))return;if(visited.has(id))return;visited.add(id);recStack.add(id);
+    for(const depId of T[id]?.deps||[]){if(recStack.has(depId)){inCycle.add(id);inCycle.add(depId)}else dfs(depId);}
+    recStack.delete(id);};
+  S.tasks.forEach(t=>!visited.has(t.id)&&dfs(t.id));
+  for(const t of sorted){
+    const pct=num(t.pct), g=t.gate||'None', reasons=[], warn=[];
+    const nm=needM(g), na=needA(g); let mOk=null,aOk=null;
+    if(nm){const fi=fundInfo[t.fund];
+      if(!fi){mOk=false;reasons.push('No fund request linked')}
+      else{const cost=num(t.cost),rel=fi.rel-fi.ret;use[t.fund]=(use[t.fund]||0)+cost;
+        if(rel<=0){mOk=false;reasons.push(`${t.fund} not released`)}
+        else if(cost&&use[t.fund]>rel){mOk=false;reasons.push(`${t.fund} short ${money(use[t.fund]-rel)}`)}
+        else if(fi.expired&&pct<100){mOk=false;reasons.push(`${t.fund} funds expired`)}
+        else mOk=true;
+        const ex=dnum(F[t.fund].expiry);if(mOk&&ex!=null&&dnum(t.end)!=null&&dnum(t.end)>ex&&pct<100)warn.push(`Ends after ${t.fund} expires`)}}
+    if(na){const a=A[t.approval];
+      if(!a){aOk=false;reasons.push('No approval linked')}
+      else if(!apprOk(a)){aOk=false;reasons.push(`${a.id} ${(a.status||'Pending').toLowerCase()}`)}
+      else aOk=true}
+    const open=(t.deps||[]).filter(id=>T[id]&&num(T[id].pct)<100);
+    if(open.length)reasons.push('Waiting on '+open.join(', '));
+    if(inCycle.has(t.id))warn.push('Circular dependency detected');
+    const s=dnum(t.start),e=dnum(t.end);
+    if(s!=null&&e!=null&&e<s)warn.push('End is before start');
+    if(s!=null&&pStart!=null&&s<pStart)warn.push('Starts before baseline');
+    if(e!=null&&pEnd!=null&&e>pEnd)warn.push('Ends after baseline');
+    (t.deps||[]).forEach(id=>{const d=T[id];if(d&&dnum(d.end)!=null&&s!=null&&s<=dnum(d.end))warn.push(`Starts before ${id} ends`)});
+    const msd=M[t.milestone]&&dnum(M[t.milestone].due);if(msd!=null&&e!=null&&e>msd&&pct<100)warn.push(`Ends after ${t.milestone} due`);
+    let state,label;
+    if(s==null||e==null){state='planned';label='Unscheduled'}
+    else if(pct>=100){state='done'}
+    else if(e<td){state='late'}
+    else if(reasons.length&&s<=td+14){state='blocked'}
+    else if(s<=td||pct>0){state='prog'}
+    else state='planned';
+    if(!label)label=SL[state];
+    if(state==='planned'&&reasons.length&&label==='Planned')label='Planned · gated';
+    ts[t.id]={state,label,reasons:pct>=100?[]:reasons,warn,mOk,aOk,nm,na,open,pct};
+  }
+  for(const m of S.milestones){
+    const list=S.tasks.filter(t=>t.milestone===m.id), done=list.filter(t=>num(t.pct)>=100).length, due=dnum(m.due), so=A[m.signoff];
+    const late=list.filter(t=>dnum(t.end)!=null&&due!=null&&dnum(t.end)>due&&num(t.pct)<100).map(t=>t.id);
+    let st;
+    if(list.length&&done===list.length)st=so?(apprOk(so)?'Accepted':'Awaiting sign-off'):'Achieved';
+    else if(due!=null&&due<td)st='Missed';
+    else if(late.length||list.some(t=>['blocked','late'].includes(ts[t.id]?.state)))st='At risk';
+    else if(list.some(t=>num(t.pct)>0||(dnum(t.start)!=null&&dnum(t.start)<=td)))st='On track';
+    else st='Planned';
+    const cls={Accepted:'done',Achieved:'done','Awaiting sign-off':'prog','On track':'prog',Planned:'planned','At risk':'blocked',Missed:'late'}[st];
+    ms[m.id]={st,cls,done,total:list.length,late,funds:S.funds.filter(f=>f.trigger===m.id).map(f=>f.id)};
+  }
+  const issues={
+    sources:S.sources.filter(s=>num(s.amount)<(srcAlloc[s.id]||0)).length,
+    lines:S.lines.filter(l=>num(l.budget)&&(lineSum[l.id]?.ap||0)>num(l.budget)).length,
+    funds:Object.values(fundInfo).filter(f=>f.warn.length).length,
+    approvals:Object.values(apprInfo).filter(a=>a.flags.length).length,
+    milestones:Object.values(ms).filter(m=>['At risk','Missed'].includes(m.st)).length,
+    tasks:Object.values(ts).filter(t=>['blocked','late'].includes(t.state)).length,
+    risks:S.risks.filter(r=>r.status!=='Closed'&&r.likelihood==='High'&&r.impact==='High').length
+  };
+  return {td,A,F,T,M,P,apprOk,fundInfo,lineSum,srcAlloc,apprInfo,ts,ms,issues};
+}
+
+/* ============ shell ============ */
+function render(){
+  $$('.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===ui.tab);b.setAttribute('aria-selected',b.dataset.tab===ui.tab)});
+  $('#tip').classList.remove('on');
+  $('#config').hidden=ui.tab!=='config'; $('#gantt').hidden=ui.tab!=='gantt';
+  renderProjMenu();updateBackupHint();
+  if(ui.tab==='config'){renderNav();renderSection()}else renderGantt();
+  saveUI();
+}
+function applyTheme(){const r=document.documentElement;if(ui.theme==='auto')r.removeAttribute('data-theme');else r.dataset.theme=ui.theme;$('#themeBtn').title='Theme: '+ui.theme;$('#themeBtn').textContent={auto:'◐',light:'☀',dark:'☾'}[ui.theme]}
+function renderNav(an=analyze()){
+  $('#nav').innerHTML=NAV.map(([g,ids])=>`<h4>${g}</h4>`+ids.map(id=>{
+    const name=NAMES[id]||SCHEMA[id].label, n=SCHEMA[id]?S[id].length:id==='audit'?S.audit.length:'', w=an.issues[id];
+    return `<button data-sec="${id}" class="${ui.sec===id?'on':''}"><span>${esc(name)}</span><span class="cnt">${w?`<span class="w" title="${w} need attention">⚠ ${w}</span>`:''}${n!==''?n:''}</span></button>`}).join('')).join('');
+}
+function renderSection(){
+  const c=$('#content'); if(ui.sec==='project')renderProject(); else if(ui.sec==='audit')renderAudit(); else if(ui.sec==='storage')renderStorage(); else renderTable(ui.sec); c.scrollTop=0;
+}
+function refresh(){const an=analyze();if(ui.sec==='project')renderProjectSummary(an);else if(SCHEMA[ui.sec])refreshComputed(ui.sec,an);renderNav(an);$('#pname').textContent=S.project.name||'Untitled project'}
+
+/* ============ project ============ */
+function renderProject(){
+  const p=S.project, pf=(k,l,t,extra='')=>`<label>${l}<input data-p="${k}" type="${t}" value="${esc(p[k])}" ${extra}></label>`;
+  $('#content').innerHTML=`<div class="sec-head"><div><h2>Project &amp; goal</h2><p class="help">The frame everything else hangs on. Baseline start and end are what the Gantt and the slip calculation compare against. Fill the sections on the left in order; the Gantt tab is ready once you have dates here and at least one dated task.</p></div></div>
+  <div class="form">
+    ${pf('name','Project name','text','placeholder="e.g. Clinic records modernisation"')}
+    ${pf('sponsor','Sponsor / funder','text')}
+    <label>Project owner<select data-p="owner"><option value="">—</option>${S.people.map(o=>`<option value="${esc(o.id)}"${o.id===p.owner?' selected':''}>${esc(o.id)} · ${esc(o.name)}</option>`).join('')}</select></label>
+    <label class="wide">Goal<textarea data-p="goal" rows="3" placeholder="What outcome will this deliver, for whom, by when? Add measurable targets under Goal metrics.">${esc(p.goal)}</textarea></label>
+    ${pf('start','Baseline start','date')}${pf('end','Baseline end','date')}${pf('currency','Currency','text','list="ccy" maxlength="3" style="text-transform:uppercase"')}
+    <label class="wide">Notes &amp; assumptions<textarea data-p="notes" rows="2">${esc(p.notes)}</textarea></label>
+  </div><div class="cards" id="psum"></div>`;
+  renderProjectSummary();
+}
+function renderProjectSummary(an=analyze()){
+  const el=$('#psum'); if(!el)return;
+  const fi=Object.values(an.fundInfo), sum=k=>fi.reduce((a,f)=>a+f[k],0);
+  const src=S.sources.reduce((a,s)=>a+num(s.amount),0), bud=S.lines.reduce((a,l)=>a+num(l.budget),0);
+  const ch=S.changes.filter(c=>c.status==='Approved'||c.status==='Implemented');
+  const chB=ch.reduce((a,c)=>a+num(c.budgetDelta),0), chD=ch.reduce((a,c)=>a+num(c.daysDelta),0);
+  const ends=S.tasks.map(t=>dnum(t.end)).filter(x=>x!=null), fEnd=ends.length?Math.max(...ends):null, pEnd=dnum(S.project.end);
+  const adjEnd=pEnd!=null?pEnd+chD:null, slip=fEnd!=null&&adjEnd!=null?fEnd-adjEnd:null;
+  const gated=S.tasks.filter(t=>needM(t.gate)||needA(t.gate)), linked=gated.filter(t=>(!needM(t.gate)||t.fund)&&(!needA(t.gate)||t.approval));
+  const checks=[[!!S.project.name,'Project named'],[!!S.project.goal,'Goal written'],[dnum(S.project.start)!=null&&dnum(S.project.end)!=null,'Baseline start & end set'],[S.metrics.some(m=>has(m.target)),'At least one goal metric with a target'],[S.lines.length>0,'Budget lines defined'],[S.milestones.length>0,'Milestones defined'],[S.tasks.some(t=>t.start&&t.end),'At least one task with dates'],[gated.length===linked.length,`Gated tasks linked to their fund / approval (${linked.length}/${gated.length})`]];
+  const kv=(k,v)=>`<div class="kv"><span>${k}</span><span>${v}</span></div>`;
+  el.innerHTML=`<div class="card"><h3>Money</h3>${kv('Funding sources',money(src))}${kv('Budgeted in lines',money(bud))}${kv('Approved',money(sum('ap')))}${kv('Released (net of returns)',money(sum('rel')-sum('ret')))}${kv('Committed',money(sum('com')))}${kv('Paid',money(sum('paid')))}${kv('Approved change requests',(chB>=0?'+':'')+money(chB))}</div>
+  <div class="card"><h3>Schedule</h3>${kv('Baseline',`${fmtD(dnum(S.project.start))} → ${fmtD(pEnd)}`)}${kv('Approved changes',(chD>=0?'+':'')+chD+' days')}${kv('Forecast finish (latest task)',fmtD(fEnd))}${kv('Slip vs adjusted baseline',slip==null?'—':slip>0?`${slip} days late`:slip<0?`${-slip} days early`:'On time')}${kv('Tasks blocked / overdue',`${Object.values(an.ts).filter(t=>t.state==='blocked').length} / ${Object.values(an.ts).filter(t=>t.state==='late').length}`)}</div>
+  <div class="card"><h3>Ready for the Gantt?</h3>${checks.map(([ok,t])=>`<div class="check ${ok?'ok':''}"><b>${ok?'✓':'○'}</b>${esc(t)}</div>`).join('')}</div>`;
+}
+
+/* ============ tables ============ */
+function renderTable(c){
+  const sc=SCHEMA[c], an=analyze(), comp=sc.computed||[];
+  const w=f=>f.w||(f.t==='date'?140:f.t==='money'?120:f.t==='num'||f.t==='pct'?90:f.t==='select'?140:170);
+  let h=`<div class="sec-head"><div><h2>${esc(sc.label)}</h2><p class="help">${esc(sc.help)}</p></div><button class="btn primary" data-act="add">+ Add ${esc(sc.one)}</button></div>
+  <div class="tablewrap"><table class="grid"><thead><tr><th>ID</th>${sc.fields.map(f=>`<th style="min-width:${w(f)}px">${esc(f.l)}</th>`).join('')}${comp.map(x=>`<th class="cmp">${esc(x.l)}</th>`).join('')}<th></th></tr></thead><tbody>`;
+  if(!S[c].length)h+=`<tr><td class="empty" colspan="${sc.fields.length+comp.length+2}">No ${esc(sc.label.toLowerCase())} yet. Use “Add ${esc(sc.one)}”.</td></tr>`;
+  for(const r of S[c])h+=`<tr data-id="${esc(r.id)}"><td class="idc">${esc(r.id)}</td>${sc.fields.map(f=>`<td>${cell(f,r)}</td>`).join('')}${comp.map((x,i)=>`<td class="cmp" data-ci="${i}"></td>`).join('')}<td><button class="btn icon sm del" data-act="del" title="Delete ${esc(r.id)}" aria-label="Delete ${esc(r.id)}">✕</button></td></tr>`;
+  $('#content').innerHTML=h+'</tbody></table></div>';
+  refreshComputed(c,an);
+}
+function cell(f,r){
+  const v=r[f.k]??'', a=`data-k="${f.k}" aria-label="${esc(f.l)} for ${esc(r.id)}"`;
+  switch(f.t){
+    case 'text':return `<input ${a} value="${esc(v)}">`;
+    case 'num':case 'money':case 'pct':return `<input ${a} class="numin" type="number" ${f.t==='pct'?'min="0" max="100" step="5"':f.t==='money'?'min="0" step="0.01"':'step="any"'} value="${esc(v)}">`;
+    case 'date':return `<input ${a} type="date" value="${esc(v)}">`;
+    case 'select':return `<select ${a}><option value=""></option>${f.o.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    case 'ref':return `<select ${a}><option value="">—</option>${S[f.ref].filter(o=>o.id!==r.id).map(o=>`<option value="${esc(o.id)}"${o.id===v?' selected':''}>${esc(o.id)} · ${esc(lbl(o))}</option>`).join('')}</select>`;
+    case 'multi':{const arr=Array.isArray(v)?v:[], opts=S[f.ref].filter(o=>o.id!==r.id);
+      return `<details class="multi"><summary aria-label="${esc(f.l)} for ${esc(r.id)}">${arr.length?esc(arr.join(', ')):'—'}</summary><div class="pop">${opts.length?opts.map(o=>`<label><input type="checkbox" data-multi="${f.k}" value="${esc(o.id)}"${arr.includes(o.id)?' checked':''}>${esc(o.id)} · ${esc(lbl(o))}</label>`).join(''):'<span class="muted">No other rows</span>'}</div></details>`}
+  }
+}
+function refreshComputed(c,an){
+  const sc=SCHEMA[c];
+  $$('#content tr[data-id]').forEach(tr=>{
+    const r=S[c].find(x=>x.id===tr.dataset.id); if(!r)return;
+    (sc.computed||[]).forEach((x,i)=>{const td=tr.querySelector(`td[data-ci="${i}"]`);if(td)td.innerHTML=x.f(r,an)});
+    sc.fields.forEach(f=>{if(f.when){const el=tr.querySelector(`[data-k="${f.k}"]`);if(el)el.disabled=!f.when(r)}});
+  });
+}
+function nextId(c){const n=Math.max(0,...S[c].map(r=>parseInt(String(r.id).replace(/\D/g,''))||0))+1;return SCHEMA[c].prefix+n}
+function addRow(c){
+  const r={id:nextId(c)};
+  if(c==='tasks')Object.assign(r,{gate:'None',pct:0,deps:[]});
+  if(c==='approvals')Object.assign(r,{status:'Pending',requested:diso(today())});
+  if(c==='funds')r.requestDate=diso(today());
+  if(c==='risks')Object.assign(r,{kind:'Risk',status:'Open'});
+  if(c==='changes')r.status='Proposed';
+  S[c].push(r);log(`Added ${r.id} (${SCHEMA[c].one})`);renderTable(c);renderNav();
+  const tr=$(`#content tr[data-id="${r.id}"]`);if(tr){tr.scrollIntoView({block:'nearest'});tr.querySelector('input,select')?.focus()}
+}
+function delRow(c,id){
+  const r=S[c].find(x=>x.id===id); if(!r||!confirm(`Delete ${id}${lbl(r)?` · ${lbl(r)}`:''}? Links to it elsewhere will be cleared.`))return;
+  S[c]=S[c].filter(x=>x.id!==id);
+  for(const c2 of COLS)for(const f of SCHEMA[c2].fields)if(f.ref===c)for(const x of S[c2]){if(f.t==='multi')x[f.k]=(x[f.k]||[]).filter(v=>v!==id);else if(x[f.k]===id)x[f.k]=''}
+  if(c==='people'&&S.project.owner===id)S.project.owner='';
+  log(`Deleted ${id}`);renderTable(c);renderNav();
+}
+function renderAudit(){
+  $('#content').innerHTML=`<div class="sec-head"><div><h2>Audit log</h2><p class="help">Every change made in this file, newest first (last 500). It travels with Export / Import.</p></div>${S.audit.length?'<button class="btn" data-act="clearlog">Clear log</button>':''}</div>
+  <div class="card audit">${S.audit.length?S.audit.map(a=>`<div class="kv"><span>${esc(new Date(a.t).toLocaleString())}</span><span>${esc(a.msg)}</span></div>`).join(''):'<span class="muted">Nothing logged yet.</span>'}</div>`;
+}
+function renderStorage(){
+  const folder=CFG.mode==='folder', st=FS.state;
+  const status=!folder?chip('planned','Not used'):st==='connected'?chip('done','Connected'):st==='needs-permission'?chip('blocked','Needs one click to reconnect'):st==='connecting'?chip('prog','Connecting…'):st==='unsupported'?chip('late','Not supported in this browser'):chip('late','Error');
+  const files=Object.entries(FS.files).map(([id,f])=>({id,f,p:IX.projects.find(p=>p.id===id)})).sort((a,b)=>a.f.name.localeCompare(b.f.name));
+  const kv=(k,v)=>`<div class="kv"><span>${k}</span><span>${v}</span></div>`;
+  $('#content').innerHTML=`<div class="sec-head"><div><h2>Storage</h2><p class="help">Choose where your projects are saved. In the browser, they live inside Edge/Chrome and are lost if browser data is cleared. In a folder, each project is a normal file you can see, copy and back up — put the folder in OneDrive or Dropbox and it is backed up automatically.</p></div></div>
+  <div class="cards" style="margin-top:0">
+    <div class="card"><h3>Where projects are saved</h3>
+      ${kv('Mode',folder?'A folder on this computer':'This browser only')}
+      ${folder?kv('Folder',`“${esc(CFG.folderName)}”`):''}
+      ${kv('Folder status',status)}
+      ${FS.err&&st==='error'?`<span class="flag bad">${esc(FS.err)}</span>`:''}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+        ${!folder?`<button class="btn primary" data-act="fschoose"${FS.supported?'':' disabled'}>Choose a folder…</button>`:''}
+        ${folder&&(st==='needs-permission'||st==='error')?`<button class="btn primary" data-act="fsreconnect">Reconnect to “${esc(CFG.folderName)}”</button>`:''}
+        ${folder?`<button class="btn" data-act="fschoose">Change folder…</button><button class="btn" data-act="fsstop">Stop using folder</button>`:''}
+      </div>
+      ${FS.supported?'':'<p class="help" style="margin-top:10px">Folder storage needs <b>Microsoft Edge</b> or <b>Google Chrome</b>. This browser can still use Export / Import.</p>'}
+    </div>
+    <div class="card"><h3>How it works</h3>
+      <div class="check"><b>1</b><span>Pick any folder (Documents, OneDrive…). Projects already in this browser are copied into it.</span></div>
+      <div class="check"><b>2</b><span>Every change is written to <code>&lt;Project name&gt;-xxxxx.gantrypm.json</code> within a second.</span></div>
+      <div class="check"><b>3</b><span>Reopening the HTML later: the browser may ask you to allow the folder again — one click on <b>Reconnect folder</b>.</span></div>
+      <div class="check"><b>4</b><span>Project files dropped into the folder (e.g. from another PC) appear in the project list.</span></div>
+      <div class="check"><b>5</b><span>A browser copy is kept too, so nothing is lost if the folder is briefly unavailable; it syncs on reconnect.</span></div>
+    </div>
+  </div>
+  ${folder&&st==='connected'?`<div class="card" style="margin-top:12px;max-width:1040px"><h3>Files in “${esc(FS.dir.name)}”</h3>${files.length?files.map(x=>kv(`<code>${esc(x.f.name)}</code>`,`${esc(x.p?x.p.name:'')} · saved ${new Date(x.f.lastMod).toLocaleString()}`)).join(''):'<span class="muted">No project files yet.</span>'}</div>`:''}
+  <div class="card" style="margin-top:12px;max-width:1040px"><h3>Backup file</h3>
+    ${kv('Last backup of all projects',IX.lastBackup?new Date(IX.lastBackup).toLocaleString():'Never')}
+    <div style="margin-top:10px"><button class="btn" data-act="backup">Back up all projects (.json)</button></div>
+  </div>`;
+}
+function jumpTo(c,id){
+  ui.tab='config';ui.sec=c;render();
+  const tr=$(`#content tr[data-id="${CSS.escape(id)}"]`);
+  if(tr){tr.scrollIntoView({block:'center'});tr.classList.add('flash');setTimeout(()=>tr.classList.remove('flash'),1700);tr.querySelector('input,select')?.focus({preventScroll:true})}
+}
+
+/* content events */
+const content=$('#content');
+content.addEventListener('focusin',e=>{const el=e.target;if(el.dataset&&(el.dataset.k||el.dataset.p!==undefined))el.dataset.old=el.value});
+content.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.p!==undefined){S.project[el.dataset.p]=el.dataset.p==='currency'?el.value.toUpperCase():el.value;save();if(el.tagName==='SELECT'){log(`Project ${el.dataset.p} → ${el.value||'none'}`);refresh()}return}
+  const tr=el.closest('tr[data-id]');if(!tr)return;const c=ui.sec,r=S[c]?.find(x=>x.id===tr.dataset.id);if(!r)return;
+  if(el.dataset.multi){const k=el.dataset.multi,set=new Set(r[k]||[]);el.checked?set.add(el.value):set.delete(el.value);r[k]=[...set];
+    el.closest('details').querySelector('summary').textContent=r[k].length?r[k].join(', '):'—';log(`${r.id} ${k} → ${r[k].join(', ')||'none'}`);refresh();return}
+  if(!el.dataset.k)return;
+  r[el.dataset.k]=el.value;save();
+  if(el.tagName==='SELECT'){const f=SCHEMA[c].fields.find(f=>f.k===el.dataset.k);log(`${r.id} ${f.l}: ${el.dataset.old||'∅'} → ${el.value||'∅'}`);el.dataset.old=el.value;refresh()}
+});
+content.addEventListener('change',e=>{
+  const el=e.target;if(el.dataset.multi)return;
+  if(el.dataset.p!==undefined){if(el.dataset.old!==el.value)log(`Project ${el.dataset.p}: ${el.dataset.old||'∅'} → ${el.value||'∅'}`);el.dataset.old=el.value;refresh();return}
+  if(!el.dataset.k)return;const tr=el.closest('tr[data-id]');if(!tr)return;const c=ui.sec,r=S[c]?.find(x=>x.id===tr.dataset.id);if(!r)return;
+  r[el.dataset.k]=el.value;save();
+  const f=SCHEMA[ui.sec].fields.find(f=>f.k===el.dataset.k);
+  if(el.dataset.old!==el.value)log(`${tr.dataset.id} ${f.l}: ${el.dataset.old||'∅'} → ${el.value||'∅'}`);el.dataset.old=el.value;refresh();
+});
+content.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  if(b.dataset.act==='add')addRow(ui.sec);
+  if(b.dataset.act==='del')delRow(ui.sec,b.closest('tr').dataset.id);
+  if(b.dataset.act==='clearlog'&&confirm('Clear the audit log?')){S.audit=[];save();renderAudit();renderNav()}
+  if(b.dataset.act==='fschoose')fsChoose();
+  if(b.dataset.act==='fsreconnect')fsReconnect();
+  if(b.dataset.act==='fsstop')fsStop();
+  if(b.dataset.act==='backup')backupAll();
+});
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b){ui.sec=b.dataset.sec;renderNav();renderSection();saveUI()}});
+
+/* ============ gantt ============ */
+function renderGantt(){
+  const g=$('#gantt'), an=analyze(), p=S.project;
+  const ok=dnum(p.start)!=null&&dnum(p.end)!=null&&S.tasks.some(t=>dnum(t.start)!=null&&dnum(t.end)!=null);
+  if(!ok){g.innerHTML=`<div class="emptyst"><h2>Nothing to chart yet</h2><p class="help">The Gantt needs a baseline start and end on <b>Project &amp; goal</b>, and at least one task with start and end dates.</p>
+    <div style="margin:14px 0">${[[dnum(p.start)!=null&&dnum(p.end)!=null,'Baseline start & end'],[S.tasks.some(t=>t.start&&t.end),'A task with dates']].map(([o,t])=>`<div class="check ${o?'ok':''}"><b>${o?'✓':'○'}</b>${t}</div>`).join('')}</div>
+    <div style="display:flex;gap:8px"><button class="btn primary" data-go="project">Go to Config</button><button class="btn" data-act="sample">Load sample project</button></div></div>`;return}
+  g.innerHTML=`${topPanel(an)}
+  <div class="controls">
+    <div class="seg sm" role="group" aria-label="View">${[['chart','Chart'],['table','Table']].map(([k,l])=>`<button data-view="${k}" class="${ui.view===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="seg sm" role="group" aria-label="Time scale">${[['auto','Auto'],['week','Days'],['month','Weeks'],['quarter','Months']].map(([k,l])=>`<button data-scale="${k}" class="${ui.scale===k?'on':''}">${l}</button>`).join('')}</div>
+    <label>Group by <select data-ui="group">${[['milestone','Milestone'],['owner','Owner'],['gate','Gate type']].map(([k,l])=>`<option value="${k}"${ui.group===k?' selected':''}>${l}</option>`).join('')}</select></label>
+    <label><input type="checkbox" data-ui="deps"${ui.deps?' checked':''}> Dependencies</label>
+    <label><input type="checkbox" data-ui="funds"${ui.funds?' checked':''}> Funding lane</label>
+    <label><input type="checkbox" data-ui="appr"${ui.appr?' checked':''}> Approvals lane</label>
+    <label><input type="checkbox" data-ui="issues"${ui.issues?' checked':''}> Only blocked / overdue</label>
+  </div>
+  <div class="legend">${['done','prog','planned','blocked','late'].map(s=>`<span><span class="sw s-${s}"></span>${SL[s]}</span>`).join('')}
+    <span><svg width="14" height="14"><path d="M7,0L14,7L7,14L0,7Z" class="s-prog"/></svg>Milestone</span>
+    <span><i class="gb ok">$</i><i class="gb bad">A</i>Gate met / not met</span>
+    <span><svg width="22" height="12"><circle cx="5" cy="6" r="4" class="mk-open"/><rect x="12" y="1" width="10" height="10" rx="2" class="mk-rel"/></svg>Requested · released</span>
+    <span><svg width="12" height="12"><path d="M1,1L11,11M11,1L1,11" class="mk-exp"/></svg>Funds expire</span>
+    <span><svg width="16" height="14"><line x1="8" y1="0" x2="8" y2="14" class="today"/></svg>Today</span>
+    <span class="muted">Hover for detail · click to edit</span></div>
+  <div id="chartBox"></div>`;
+  drawChart(an);
+}
+function topPanel(an){
+  const fi=Object.values(an.fundInfo), sum=k=>fi.reduce((a,f)=>a+f[k],0);
+  const steps=[['Budgeted',S.lines.reduce((a,l)=>a+num(l.budget),0)],['Requested',sum('req')],['Approved',sum('ap')],['Released',sum('rel')-sum('ret')],['Committed',sum('com')],['Paid',sum('paid')]];
+  const mx=Math.max(1,...steps.map(s=>s[1]));
+  const st=Object.values(an.ts), cnt=s=>st.filter(t=>t.state===s).length;
+  const pend=S.approvals.filter(a=>(a.status||'Pending')==='Pending'), od=pend.filter(a=>an.apprInfo[a.id].overdue).length;
+  const msv=Object.values(an.ms), risk=msv.filter(m=>['At risk','Missed'].includes(m.st)).length, acc=msv.filter(m=>['Accepted','Achieved'].includes(m.st)).length;
+  const exp=fi.filter(f=>f.warn.some(w=>/xpire/.test(w))).length;
+  const pEnd=dnum(S.project.end), left=pEnd!=null?pEnd-an.td:null;
+  const tile=(l,v,s)=>`<div class="tile"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const metrics=S.metrics.filter(m=>has(m.target)&&has(m.baseline)&&num(m.target)!==num(m.baseline));
+  return `<div class="top"><div class="card funnel"><h3>Money pipeline</h3>${steps.map(([l,v])=>`<div class="fr"><span>${l}</span><span class="track"><i style="width:${v/mx*100}%"></i></span><span>${money(v)}</span></div>`).join('')}</div>
+  <div style="display:flex;flex-direction:column;gap:12px"><div class="tiles">
+    ${tile('Tasks done',`${cnt('done')}/${st.length}`,`${cnt('prog')} in progress`)}
+    ${tile('Blocked',cnt('blocked'),'gate or dependency unmet')}
+    ${tile('Overdue',cnt('late'),'past end, not done')}
+    ${tile('Approvals pending',pend.length,od?`${od} past decision date`:'none overdue')}
+    ${tile('Milestones',`${acc}/${msv.length}`,risk?`${risk} at risk or missed`:'none at risk')}
+    ${tile('Days to baseline end',left==null?'—':left,exp?`${exp} fund request${exp>1?'s':''} near/after expiry`:'no funds expiring soon')}
+  </div>${metrics.length?`<div class="card funnel metrics"><h3>Goal metrics</h3>${metrics.map(m=>{const p=Math.max(0,Math.min(1,(num(m.current)-num(m.baseline))/(num(m.target)-num(m.baseline))));return `<div class="fr"><span>${esc(m.name)}</span><span class="track"><i style="width:${p*100}%"></i></span><span>${esc(m.current||0)} / ${esc(m.target)} ${esc(m.unit||'')}</span></div>`}).join('')}</div>`:''}</div></div>`;
+}
+function buildRows(an){
+  const rows=[], byStart=(a,b)=>dnum(a.start)-dnum(b.start);
+  let tasks=S.tasks.filter(t=>dnum(t.start)!=null&&dnum(t.end)!=null).sort(byStart);
+  if(ui.issues)tasks=tasks.filter(t=>['blocked','late'].includes(an.ts[t.id].state));
+  const grp=(label,list,extra={})=>{if(!list.length&&!extra.m)return;rows.push({type:'group',label,...extra});list.forEach(t=>rows.push({type:'task',t}))};
+  if(ui.group==='milestone'){
+    [...S.milestones].sort((a,b)=>(dnum(a.due)??1e9)-(dnum(b.due)??1e9)).forEach(m=>grp(`${m.id} · ${m.name||''}`,tasks.filter(t=>t.milestone===m.id),{m}));
+    grp('No milestone',tasks.filter(t=>!an.M[t.milestone]));
+  }else if(ui.group==='owner'){
+    S.people.forEach(p=>grp(`${p.name||p.id}${p.role?' · '+p.role:''}`,tasks.filter(t=>t.owner===p.id)));
+    grp('Unassigned',tasks.filter(t=>!an.P[t.owner]));
+  }else GATES.forEach(g=>grp(g==='None'?'No gate':g,tasks.filter(t=>(t.gate||'None')===g)));
+  if(ui.funds&&S.funds.length){rows.push({type:'group',label:'Funding'});S.funds.forEach(f=>rows.push({type:'fund',f}))}
+  if(ui.appr&&S.approvals.length){rows.push({type:'group',label:'Approvals'});[...S.approvals].sort((a,b)=>(dnum(a.due)??1e9)-(dnum(b.due)??1e9)).forEach(a=>rows.push({type:'appr',a}))}
+  return rows;
+}
+const apprCls=a=>{const s=a.status||'Pending';return /^Approved/.test(s)?'done':s==='Rejected'?'late':s==='Pending'?'prog':'planned'};
+function drawChart(an){
+  const box=$('#chartBox'); if(!box)return;
+  if(ui.view==='table'){box.innerHTML=taskTable(an);return}
+  const td=an.td, rows=buildRows(an), tips=[];
+  const ds=[dnum(S.project.start),dnum(S.project.end),td];
+  rows.forEach(r=>{if(r.t)ds.push(dnum(r.t.start),dnum(r.t.end));if(r.m)ds.push(dnum(r.m.due));if(r.f)ds.push(dnum(r.f.requestDate),dnum(r.f.releaseDate),dnum(r.f.expiry));if(r.a)ds.push(dnum(r.a.requested),dnum(r.a.due),dnum(r.a.decided))});
+  const v=ds.filter(x=>x!=null); let min=Math.min(...v)-7, max=Math.max(...v)+21;
+  const core=[dnum(S.project.start),dnum(S.project.end),...S.tasks.flatMap(t=>[dnum(t.start),dnum(t.end)])].filter(x=>x!=null), span=Math.max(...core)-Math.min(...core);
+  const scale=ui.scale==='auto'?(span<=70?'week':span<=300?'month':'quarter'):ui.scale;
+  const dw={week:26,month:7,quarter:2.6}[scale];
+  if(scale==='quarter'){const d=new Date(min*DAY);min=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)/DAY}else min-=(new Date(min*DAY).getUTCDay()+6)%7;
+  const W=Math.ceil((max-min+1)*dw), RH=32, H=Math.max(rows.length*RH,RH), HH=46, LW=310, X=n=>(n-min)*dw, mid=n=>X(n)+dw/2;
+  // ticks
+  const top=[],bot=[];
+  for(let n=min;n<=max;n++){const d=new Date(n*DAY),dd=d.getUTCDate(),mo=d.getUTCMonth(),wd=d.getUTCDay();
+    if(scale==='quarter'){if(dd===1){bot.push({n,l:d.toLocaleDateString(undefined,{month:'short',timeZone:'UTC'})});if(mo%3===0||n===min)top.push({n,l:`Q${Math.floor(mo/3)+1} ${d.getUTCFullYear()}`})}}
+    else{if(dd===1||n===min)top.push({n,l:d.toLocaleDateString(undefined,{month:'long',year:'numeric',timeZone:'UTC'})});
+      if(scale==='week')bot.push({n,l:dd,we:wd===0||wd===6});else if(wd===1)bot.push({n,l:dd})}}
+  let hd=`<svg width="${W}" height="${HH}" role="presentation">`;
+  top.forEach((t,i)=>{const nx=i+1<top.length?top[i+1].n:max+1, wpx=(nx-t.n)*dw;hd+=`<line class="gh-sep" x1="${X(t.n)}" x2="${X(t.n)}" y1="0" y2="${HH}"/>`;if(wpx>46)hd+=`<text class="gh-top" x="${X(t.n)+6}" y="15">${esc(wpx<110&&scale!=='quarter'?t.l.replace(/ \d{4}$/,''):t.l)}</text>`});
+  hd+=`<line class="gh-sep" x1="0" x2="${W}" y1="22.5" y2="22.5"/>`;
+  bot.forEach(b=>{hd+=scale==='week'?`<text class="gh-bot" x="${X(b.n)+dw/2}" y="38" text-anchor="middle">${b.l}</text>`:`<text class="gh-bot" x="${X(b.n)+3}" y="38">${esc(b.l)}</text>`});
+  hd+=`<rect class="todaypill" x="${mid(td)-22}" y="27" width="44" height="16" rx="8"/><text class="todaytxt" x="${mid(td)}" y="38.5" text-anchor="middle">Today</text></svg>`;
+  // body
+  let bg='',grid='',deps='',marks='';
+  if(scale==='week')bot.forEach(b=>{if(b.we)grid+=`<rect class="we" x="${X(b.n)}" y="0" width="${dw}" height="${H}"/>`});
+  rows.forEach((r,i)=>{if(r.type==='group')bg+=`<rect class="grpbg" x="0" y="${i*RH}" width="${W}" height="${RH}"/>`;bg+=`<line class="rowline" x1="0" x2="${W}" y1="${(i+1)*RH-.5}" y2="${(i+1)*RH-.5}"/>`});
+  (scale==='week'?top:bot).forEach(b=>grid+=`<line class="gl" x1="${X(b.n)}" x2="${X(b.n)}" y1="0" y2="${H}"/>`);
+  const ps=dnum(S.project.start),pe=dnum(S.project.end);
+  grid+=`<line class="base" x1="${X(ps)}" x2="${X(ps)}" y1="0" y2="${H}"/><line class="base" x1="${X(pe+1)}" x2="${X(pe+1)}" y1="0" y2="${H}"/>`;
+  const rowOf={};rows.forEach((r,i)=>{if(r.t)rowOf[r.t.id]=i});
+  const tip=h=>(tips.push(h),tips.length-1);
+  const kv=(k,v)=>`<div class="tr"><span>${k}</span><span>${v}</span></div>`;
+  rows.forEach((r,i)=>{
+    const y=i*RH, cy=y+RH/2;
+    if(r.type==='group'&&r.m&&dnum(r.m.due)!=null){
+      const m=r.m, s=an.ms[m.id], x=mid(dnum(m.due)), own=an.P[m.owner], so=an.A[m.signoff];
+      const ti=tip(`<b>${esc(m.id)} · ${esc(m.name)}</b><div class="tk">${chip(s.cls,s.st)}</div>${kv('Due',fmtD(dnum(m.due)))}${kv('Owner',esc(lbl(own)||'—'))}${kv('Tasks done',`${s.done} / ${s.total}`)}${kv('Sign-off',so?`${esc(so.id)} · ${esc(so.status||'Pending')}`:'—')}${s.funds.length?kv('Releases funds',s.funds.join(', ')):''}${m.acceptance?kv('Acceptance',esc(m.acceptance)):''}`);
+      marks+=`<g class="msk" data-tip="${ti}" data-edit="milestones:${esc(m.id)}" tabindex="0" role="img" aria-label="Milestone ${esc(m.id)} ${esc(m.name)}, due ${fmtD(dnum(m.due))}, ${s.st}"><rect class="hit" x="${x-12}" y="${y}" width="24" height="${RH}"/><path class="ms s-${s.cls}" d="M${x},${cy-8}L${x+8},${cy}L${x},${cy+8}L${x-8},${cy}Z"/><text class="blab strong" x="${x+13}" y="${cy+4}">${esc(s.st)}</text></g>`;
+    }
+    if(r.type==='task'){
+      const t=r.t, s=an.ts[t.id], a=dnum(t.start), b=Math.max(dnum(t.end),a), x0=X(a), w=Math.max(X(b+1)-x0,4), by=y+7, bh=18, pct=Math.min(100,Math.max(0,num(t.pct)))/100;
+      const fr=an.F[t.fund], ap=an.A[t.approval];
+      const ti=tip(`<b>${esc(t.id)} · ${esc(t.name)}</b><div class="tk">${chip(s.state,s.label)}</div>${kv('Dates',`${fmtD(a)} → ${fmtD(dnum(t.end))} · ${b-a+1}d`)}${kv('Owner',esc(lbl(an.P[t.owner])||'—'))}${kv('Milestone',an.M[t.milestone]?`${esc(t.milestone)} · ${esc(lbl(an.M[t.milestone]))}`:'—')}${kv('Gate',esc(t.gate||'None'))}${s.nm?kv('Money',`${fr?esc(fr.id):'—'} · ${money(num(t.cost))} · ${s.mOk?'✓ covered':'✕ not covered'}`):''}${s.na?kv('Approval',ap?`${esc(ap.id)} · ${esc(ap.status||'Pending')}`:'— not linked'):''}${(t.deps||[]).length?kv('Depends on',esc(t.deps.join(', '))):''}${t.external?kv('External input',esc(t.external)):''}${kv('Done',Math.round(pct*100)+'%')}${s.reasons.length?`<div style="margin-top:6px">${flags(s.reasons,'bad')}</div>`:''}${s.warn.length?`<div>${flags(s.warn)}</div>`:''}`);
+      let g=`<g class="bar" data-tip="${ti}" data-edit="tasks:${esc(t.id)}" tabindex="0" role="img" aria-label="${esc(t.id)} ${esc(t.name)}: ${s.label}, ${fmtD(a)} to ${fmtD(dnum(t.end))}, ${Math.round(pct*100)}% done${s.reasons.length?', '+esc(s.reasons.join('; ')):''}"><rect class="hit" x="${x0-4}" y="${y}" width="${w+8}" height="${RH}"/>`;
+      if(s.state==='blocked')g+=`<rect x="${x0}" y="${by}" width="${w}" height="${bh}" rx="4" fill="url(#hatch)" class="bstroke"/>`;
+      else if(s.state==='done'||s.state==='planned')g+=`<rect class="s-${s.state}" x="${x0}" y="${by}" width="${w}" height="${bh}" rx="4"/>`;
+      else{g+=`<rect class="s-${s.state} ghost" x="${x0}" y="${by}" width="${w}" height="${bh}" rx="4"/>`;if(pct>0)g+=`<rect class="s-${s.state}" x="${x0}" y="${by}" width="${Math.max(w*pct,6)}" height="${bh}" rx="4"/>`}
+      const lab=s.state==='blocked'?'Blocked':s.state==='late'?`Overdue · ${Math.round(pct*100)}%`:s.state==='prog'?`${Math.round(pct*100)}%`:'';
+      if(lab)g+=`<text class="blab${s.state==='blocked'||s.state==='late'?' strong':''}" x="${x0+w+6}" y="${by+13}">${lab}</text>`;
+      marks+=g+'</g>';
+      if(ui.deps)(t.deps||[]).forEach(pid=>{
+        const pi=rowOf[pid];if(pi==null)return;const p=an.T[pid];
+        const x1=X(dnum(p.end)+1),y1=pi*RH+RH/2,x2=x0,y2=cy,bad=a<=dnum(p.end);
+        const d=x2-x1>=14?`M${x1},${y1}H${x1+7}V${y2}H${x2-2}`:`M${x1},${y1}H${x1+7}V${y2+(y2>y1?-RH/2:RH/2)}H${x2-9}V${y2}H${x2-2}`;
+        deps+=`<path class="dep${bad?' bad':''}" d="${d}" marker-end="url(#${bad?'arrB':'arr'})"/>`;
+      });
+    }
+    if(r.type==='fund'){
+      const f=r.f, fi=an.fundInfo[f.id], rq=dnum(f.requestDate), rl=dnum(f.releaseDate), ex=dnum(f.expiry);
+      const ti=tip(`<b>${esc(f.id)} · ${esc(f.title)}</b><div class="tk">${chip(fi.cls,fi.stage)}</div>${kv('Budget line',an.F&&S.lines.find(l=>l.id===f.line)?`${esc(f.line)} · ${esc(lbl(S.lines.find(l=>l.id===f.line)))}`:'—')}${kv('Requested',`${money(fi.req)} · ${fmtD(rq)}`)}${kv('Approved',money(fi.ap))}${kv('Released',`${money(fi.rel)} · ${fmtD(rl)}`)}${kv('Committed',money(fi.com))}${kv('Invoiced',money(fi.inv))}${kv('Paid',money(fi.paid))}${fi.ret?kv('Returned',money(fi.ret)):''}${kv('Available',money(fi.avail))}${kv('Expires',fmtD(ex))}${f.trigger?kv('Released at',esc(f.trigger)):''}${fi.warn.length?`<div style="margin-top:6px">${flags(fi.warn)}</div>`:''}`);
+      let g=`<g class="lane" data-tip="${ti}" data-edit="funds:${esc(f.id)}" tabindex="0" role="img" aria-label="Fund request ${esc(f.id)} ${esc(f.title)}: ${fi.stage}">`;
+      const xs=[rq,rl,ex].filter(x=>x!=null).map(mid); if(xs.length)g+=`<rect class="hit" x="${Math.min(...xs)-8}" y="${y}" width="${Math.max(...xs)-Math.min(...xs)+16}" height="${RH}"/>`;
+      let lx=null;
+      if(rq!=null){const end=rl!=null?rl:Math.max(td,rq);g+=`<line class="ln${rl!=null?'':' dash'}" x1="${mid(rq)}" x2="${mid(end)}" y1="${cy}" y2="${cy}"/><circle class="mk-open" cx="${mid(rq)}" cy="${cy}" r="4.5"/>`;lx=mid(end)}
+      if(rl!=null){g+=`<rect class="mk-rel" x="${mid(rl)-6}" y="${cy-6}" width="12" height="12" rx="2"/>`;lx=mid(rl)}
+      if(ex!=null){const xe=mid(ex);g+=`<path class="mk-exp" d="M${xe-5},${cy-5}L${xe+5},${cy+5}M${xe+5},${cy-5}L${xe-5},${cy+5}"/>`}
+      if(lx!=null)g+=`<text class="blab" x="${lx+12}" y="${cy+4}">${money(fi.rel-fi.ret)} of ${money(fi.ap||fi.req)} released</text>`;
+      marks+=g+'</g>';
+    }
+    if(r.type==='appr'){
+      const a=r.a, info=an.apprInfo[a.id], rq=dnum(a.requested), due=dnum(a.due), dec=dnum(a.decided), cls=info.overdue?'late':apprCls(a), st=a.status||'Pending';
+      const ti=tip(`<b>${esc(a.id)} · ${esc(a.title)}</b><div class="tk">${chip(cls,info.overdue?'Pending · overdue':st)}</div>${kv('Type',esc(a.subject||'—'))}${has(a.amount)?kv('Amount',money(num(a.amount))):''}${kv('Approver',esc(lbl(an.P[a.approver])||'—'))}${kv('Requested',fmtD(rq))}${kv('Decision due',fmtD(due))}${kv('Decided',fmtD(dec))}${a.conditions?kv('Conditions',esc(a.conditions)):''}${info.flags.length?`<div style="margin-top:6px">${flags(info.flags)}</div>`:''}`);
+      let g=`<g class="lane" data-tip="${ti}" data-edit="approvals:${esc(a.id)}" tabindex="0" role="img" aria-label="Approval ${esc(a.id)} ${esc(a.title)}: ${esc(st)}">`;
+      const xs=[rq,due,dec].filter(x=>x!=null).map(mid);if(xs.length)g+=`<rect class="hit" x="${Math.min(...xs)-8}" y="${y}" width="${Math.max(...xs)-Math.min(...xs)+16}" height="${RH}"/>`;
+      if(rq!=null&&due!=null)g+=`<line class="ln" x1="${mid(rq)}" x2="${mid(due)}" y1="${cy}" y2="${cy}"/>`;
+      if(due!=null)g+=`<line class="duetick" x1="${mid(due)}" x2="${mid(due)}" y1="${cy-7}" y2="${cy+7}"/>`;
+      let lx=xs.length?Math.max(...xs):null;
+      if(dec!=null)g+=`<path class="ms s-${cls}" d="M${mid(dec)},${cy-7}L${mid(dec)+7},${cy}L${mid(dec)},${cy+7}L${mid(dec)-7},${cy}Z"/>`;
+      else if(due!=null)g+=`<circle class="mk-open" cx="${mid(due)}" cy="${cy}" r="4.5"/>`;
+      if(lx!=null)g+=`<text class="blab${info.overdue||st==='Rejected'?' strong':''}" x="${lx+12}" y="${cy+4}">${esc(info.overdue?'Pending · overdue':st)}</text>`;
+      marks+=g+'</g>';
+    }
+  });
+  const today_=`<line class="today" x1="${mid(td)}" x2="${mid(td)}" y1="0" y2="${H}"/>`;
+  const defs=`<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" class="hatchbg"/><line x1="0" y1="0" x2="0" y2="6" class="hatchln"/></pattern>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8Z" class="arrowhead"/></marker>
+    <marker id="arrB" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8Z" class="arrowhead bad"/></marker></defs>`;
+  const body=`<svg width="${W}" height="${H}" role="group" aria-label="Gantt chart">${defs}${grid}${bg}${today_}${deps}${marks}</svg>`;
+  const labels=rows.map(r=>{
+    if(r.type==='group')return `<div class="gl-row grp${r.m?' ms':''}" style="height:${RH}px"${r.m?` data-edit="milestones:${esc(r.m.id)}"`:''}><span class="nm">${esc(r.label)}</span>${r.m?`<span class="muted" style="font-weight:400">${fmtD(dnum(r.m.due))}</span>`:''}</div>`;
+    if(r.type==='task'){const t=r.t,s=an.ts[t.id];return `<div class="gl-row" style="height:${RH}px" data-edit="tasks:${esc(t.id)}" title="${esc(t.name)}"><span class="rid">${esc(t.id)}</span><span class="nm">${esc(t.name)}</span>${s.nm?`<i class="gb ${s.mOk?'ok':'bad'}" title="Money gate ${s.mOk?'met':'not met'}">$</i>`:''}${s.na?`<i class="gb ${s.aOk?'ok':'bad'}" title="Approval gate ${s.aOk?'met':'not met'}">A</i>`:''}</div>`}
+    if(r.type==='fund')return `<div class="gl-row" style="height:${RH}px" data-edit="funds:${esc(r.f.id)}"><span class="rid">${esc(r.f.id)}</span><span class="nm">${esc(r.f.title)}</span></div>`;
+    return `<div class="gl-row" style="height:${RH}px" data-edit="approvals:${esc(r.a.id)}"><span class="rid">${esc(r.a.id)}</span><span class="nm">${esc(r.a.title)}</span></div>`;
+  }).join('');
+  const prev=$('#gwrap'), keep=prev?{l:prev.scrollLeft,t:prev.scrollTop}:null;
+  box.innerHTML=`<div class="gwrap" id="gwrap"><div class="ghrow"><div class="corner" style="width:${LW}px;height:${HH}px">${ui.group==='milestone'?'Milestone / task':ui.group==='owner'?'Owner / task':'Gate / task'}</div>${hd}</div><div class="gbrow"><div class="glabels" style="width:${LW}px">${labels}</div>${body}</div></div>`;
+  const gw=$('#gwrap'); gw._tips=tips;
+  if(keep&&drawChart.scale===scale){gw.scrollLeft=keep.l;gw.scrollTop=keep.t}else gw.scrollLeft=Math.max(0,mid(td)-LW-160);
+  drawChart.scale=scale;
+}
+function taskTable(an){
+  const tasks=[...S.tasks].sort((a,b)=>(dnum(a.start)??1e9)-(dnum(b.start)??1e9)).filter(t=>!ui.issues||['blocked','late'].includes(an.ts[t.id].state));
+  return `<div class="tablewrap"><table class="grid"><thead><tr><th>ID</th><th>Task</th><th>Owner</th><th>Milestone</th><th>Start</th><th>End</th><th>Days</th><th>Gate</th><th>% done</th><th>State</th></tr></thead><tbody>${tasks.map(t=>{const s=an.ts[t.id],a=dnum(t.start),b=dnum(t.end);
+    return `<tr data-edit="tasks:${esc(t.id)}" style="cursor:pointer"><td class="idc">${esc(t.id)}</td><td style="padding:8px">${esc(t.name)}</td><td style="padding:8px">${esc(lbl(an.P[t.owner])||'—')}</td><td style="padding:8px">${esc(t.milestone||'—')}</td><td style="padding:8px">${fmtD(a)}</td><td style="padding:8px">${fmtD(b)}</td><td style="padding:8px;text-align:right">${a!=null&&b!=null?b-a+1:'—'}</td><td style="padding:8px">${esc(t.gate||'None')}${s.nm?` ${s.mOk?'✓':'✕'}$`:''}${s.na?` ${s.aOk?'✓':'✕'}A`:''}</td><td style="padding:8px;text-align:right">${Math.round(num(t.pct))}%</td><td class="cmp">${chip(s.state,s.label)}${flags(s.reasons,'bad')}${flags(s.warn)}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+/* gantt events */
+const G=$('#gantt'), TIP=$('#tip');
+G.addEventListener('click',e=>{
+  const v=e.target.closest('[data-view]'),sc=e.target.closest('[data-scale]'),ed=e.target.closest('[data-edit]'),go=e.target.closest('[data-go]');
+  if(v){ui.view=v.dataset.view;saveUI();renderGantt();return}
+  if(sc){ui.scale=sc.dataset.scale;saveUI();$$('[data-scale]',G).forEach(b=>b.classList.toggle('on',b===sc));drawChart(analyze());return}
+  if(go){ui.tab='config';ui.sec=go.dataset.go;render();return}
+  if(ed){TIP.classList.remove('on');const [c,id]=ed.dataset.edit.split(':');jumpTo(c,id)}
+});
+G.addEventListener('keydown',e=>{if(e.key==='Enter'){const ed=e.target.closest('[data-edit]');if(ed){const [c,id]=ed.dataset.edit.split(':');jumpTo(c,id)}}});
+G.addEventListener('change',e=>{const el=e.target;if(!el.dataset.ui)return;ui[el.dataset.ui]=el.type==='checkbox'?el.checked:el.value;saveUI();drawChart(analyze())});
+function showTip(el,x,y){const gw=$('#gwrap');if(!gw||!gw._tips)return;TIP.innerHTML=gw._tips[+el.dataset.tip];TIP.classList.add('on');const r=TIP.getBoundingClientRect();let tx=x+16,ty=y+16;if(tx+r.width>innerWidth-8)tx=x-r.width-16;if(ty+r.height>innerHeight-8)ty=Math.max(8,innerHeight-r.height-8);TIP.style.left=tx+'px';TIP.style.top=ty+'px'}
+G.addEventListener('mousemove',e=>{const el=e.target.closest('[data-tip]');if(el)showTip(el,e.clientX,e.clientY);else TIP.classList.remove('on')});
+G.addEventListener('mouseleave',()=>TIP.classList.remove('on'));
+G.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]');if(el){const r=el.getBoundingClientRect();showTip(el,r.right,r.top)}});
+G.addEventListener('focusout',()=>TIP.classList.remove('on'));
+
+/* ============ header actions ============ */
+$$('.tabs button').forEach(b=>b.addEventListener('click',()=>{ui.tab=b.dataset.tab;TIP.classList.remove('on');render()}));
+document.addEventListener('click',e=>{
+  const pb=e.target.closest('#plist [data-pid]');
+  if(pb){$('#projMenu').open=false;switchProject(pb.dataset.pid);return}
+  const b=e.target.closest('header [data-act], #gantt [data-act="sample"]');if(!b)return;
+  const m=b.closest('details.menu');if(m)m.open=false;
+  const act=b.dataset.act;
+  if(act==='export'){download(JSON.stringify(S,null,2),fileBase()+'.json','application/json');toast('Exported this project')}
+  if(act==='backup')backupAll();
+  if(act==='fsreconnect')fsReconnect();
+  if(act==='xlsx'){try{download(buildXlsx(),fileBase()+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('Exported Excel workbook')}catch(err){console.error(err);alert('Excel export failed: '+err.message)}}
+  if(act==='import')$('#file').click();
+  if(act==='theme'){ui.theme={auto:'light',light:'dark',dark:'auto'}[ui.theme];applyTheme();saveUI();if(ui.tab==='gantt')renderGantt()}
+  if(act==='print')window.print();
+  if(act==='sample')addProject(sample(),'Sample project added');
+  if(act==='pnew'){const n=prompt('Name for the new project:','New project');if(n===null)return;const s=blank();s.project.name=n.trim();addProject(s,'Project created')}
+  if(act==='pdup'){const s=norm(JSON.parse(JSON.stringify(S)));s.project.name=(S.project.name||'Untitled project')+' (copy)';addProject(s,`Duplicated from “${S.project.name||'Untitled project'}”`)}
+  if(act==='pdel')deleteProject();
+  if(act==='clear'){if(!confirm(`Empty every section of “${S.project.name||'Untitled project'}”? This can't be undone unless you have a backup.`))return;const n=S.project.name;S=blank();S.project.name=n;log('Cleared all project data');ui.sec='project';render();toast('Project cleared')}
+});
+const hasData=()=>!!(S.project.name||COLS.some(c=>S[c].length));
+const ago=iso=>{const d=(Date.now()-Date.parse(iso))/DAY;if(!isFinite(d))return '';if(d<1/24)return 'just now';if(d<1)return Math.round(d*24)+'h ago';if(d<45)return Math.round(d)+'d ago';return new Date(iso).toLocaleDateString()};
+function renderProjMenu(){
+  $('#pname').textContent=S.project.name||'Untitled project';
+  const list=[...IX.projects].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated));
+  $('#plist').innerHTML=`<div class="muted" style="font-size:11px;padding:4px 10px">${list.length} project${list.length===1?'':'s'} in this browser</div>`+list.map(p=>`<button data-pid="${esc(p.id)}" class="${p.id===IX.active?'cur':''}"><span>${p.id===IX.active?'● ':''}${esc(p.name)}</span><small>${esc(ago(p.updated))}</small></button>`).join('');
+}
+function switchProject(id){
+  if(id===IX.active||!IX.projects.some(p=>p.id===id))return;
+  if(dirty)saveNow();
+  IX.active=id;saveIndex();S=loadProject(id);ui.sec='project';render();toast('Opened '+(S.project.name||'Untitled project'));
+}
+function addProject(data,msg){
+  if(dirty)saveNow();
+  const id=newPid();
+  IX.projects.push({id,name:data.project.name||'Untitled project',updated:new Date().toISOString()});
+  IX.active=id;S=data;S.audit.unshift({t:new Date().toISOString(),msg});saveNow();ui.sec='project';render();toast(msg);
+}
+function deleteProject(){
+  const name=S.project.name||'Untitled project';
+  if(!confirm(`Delete the project “${name}”?\n\nIt is removed from this browser${FS.state==='connected'?` and its file is deleted from “${FS.dir.name}”`:''}. This can't be undone unless you have a backup file.`))return;
+  clearTimeout(saveT);dirty=false;
+  fsRemove(IX.active);store.del(PKEY(IX.active));IX.projects=IX.projects.filter(p=>p.id!==IX.active);
+  if(!IX.projects.length)IX.projects.push({id:newPid(),name:'Untitled project',updated:new Date().toISOString()});
+  IX.active=[...IX.projects].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated))[0].id;
+  saveIndex();S=loadProject(IX.active);ui.sec='project';render();toast(`Deleted “${name}”`);
+}
+function backupAll(){
+  if(dirty)saveNow();
+  const projects=IX.projects.map(p=>({id:p.id,name:p.name,updated:p.updated,data:p.id===IX.active?S:loadProject(p.id)}));
+  download(JSON.stringify({gantrypmBackup:2,exported:new Date().toISOString(),projects}),'gantryPM_backup_'+diso(today())+'.json','application/json');
+  IX.lastBackup=new Date().toISOString();saveIndex();updateBackupHint();toast(`Backed up ${projects.length} project${projects.length===1?'':'s'}`);
+}
+function updateBackupHint(){
+  const el=$('#bkHint');if(!el)return;
+  const last=IX.lastBackup?Date.parse(IX.lastBackup):0, changedSince=IX.projects.some(p=>Date.parse(p.updated)>last);
+  const meaningful=IX.projects.length>1||hasData();
+  el.hidden=!(meaningful&&changedSince&&(Date.now()-last)>7*DAY);
+  el.title=(IX.lastBackup?`Last backup ${new Date(last).toLocaleDateString()}. `:'Never backed up. ')+'Projects live only in this browser — a backup file protects them if browser data is cleared.';
+}
+$('#file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const o=JSON.parse(await f.text());
+    if(o&&(o.gantrypmBackup||o.planloomBackup)&&Array.isArray(o.projects)){
+      const valid=o.projects.filter(p=>p&&p.id&&p.data&&p.data.project), existing=valid.filter(p=>IX.projects.some(x=>x.id===p.id)).length;
+      if(!valid.length)throw new Error('The backup contains no projects');
+      if(!confirm(`Restore ${valid.length} project${valid.length===1?'':'s'} from this backup?${existing?`\n\n${existing} already exist here and will be replaced by the backup version.`:''}${valid.length-existing?`\n${valid.length-existing} will be added.`:''}`))return;
+      if(dirty)saveNow();
+      for(const p of valid){
+        const d=norm(p.data);d.audit.unshift({t:new Date().toISOString(),msg:`Restored from ${f.name}`});
+        store.set(PKEY(p.id),JSON.stringify(d));
+        const ent=IX.projects.find(x=>x.id===p.id),meta={id:p.id,name:d.project.name||p.name||'Untitled project',updated:new Date().toISOString()};
+        if(ent)Object.assign(ent,meta);else IX.projects.push(meta);
+      }
+      // drop the current project if it is an untouched empty placeholder
+      if(!hasData()&&IX.projects.length>1&&!valid.some(p=>p.id===IX.active)){store.del(PKEY(IX.active));IX.projects=IX.projects.filter(p=>p.id!==IX.active);IX.active=valid[0].id}
+      saveIndex();S=loadProject(IX.active);
+      if(FS.state==='connected'){FS.pending=true;valid.forEach(p=>{if(IX.projects.some(x=>x.id===p.id))fsWrite(p.id)})}
+      ui.sec='project';render();toast(`Restored ${valid.length} project${valid.length===1?'':'s'}`);
+    }else if(o&&typeof o==='object'&&(o.project||(o.data&&o.data.project))){ // a project export, or a project file from a storage folder
+      addProject(norm(o.project?o:o.data),`Imported from ${f.name}`);
+    }else throw new Error('Not a gantryPM (or planLOOM) project or backup file');
+  }catch(err){alert('Could not import: '+err.message)}
+});
+window.addEventListener('storage',e=>{ // keep two open tabs in step
+  if(e.key===PKEY(IX.active)&&e.newValue){try{S=norm(JSON.parse(e.newValue));dirty=false;render();toast('Updated from another tab')}catch(err){}}
+  else if(e.key===IDX&&e.newValue){try{const ix=JSON.parse(e.newValue);IX.projects=ix.projects;IX.lastBackup=ix.lastBackup;if(!IX.projects.some(p=>p.id===IX.active)){IX.active=IX.projects[0].id;S=loadProject(IX.active);render()}else{renderProjMenu();updateBackupHint()}}catch(err){}}
+});
+
+/* ============ excel export (.xlsx, no libraries) ============ */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zipBytes(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  const d=new Date(),time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),date=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){
+    const nm=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,time,true);h.setUint16(12,date,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),nm,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,time,true);c.setUint16(14,date,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cd.push(new Uint8Array(c.buffer),nm);
+    off+=30+nm.length+data.length;
+  }
+  const cdSize=cd.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
+  const all=[...parts,...cd,new Uint8Array(e.buffer)],out=new Uint8Array(all.reduce((a,b)=>a+b.length,0));let p=0;all.forEach(b=>{out.set(b,p);p+=b.length});
+  return out;
+}
+const xesc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+/* style ids — see XSTYLES */
+const XS={head:1,date:2,money:3,bold:4,done:5,prog:6,planned:7,blocked:8,late:9,week:10,grp:11,today:12,grpDate:13,grpMark:14,wrap:15,stamp:16};
+const XSTYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="4"><numFmt numFmtId="164" formatCode="d mmm yyyy"/><numFmt numFmtId="165" formatCode="#,##0"/><numFmt numFmtId="166" formatCode="d mmm"/><numFmt numFmtId="167" formatCode="d mmm yyyy h:mm"/></numFmts>
+<fonts count="3"><font><sz val="11"/><color rgb="FF23211A"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FF23211A"/><name val="Calibri"/><family val="2"/></font></fonts>
+<fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFB0543A"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF595421"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF6C95B0"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF8E887D"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="lightUp"><fgColor rgb="FFCB674C"/><bgColor rgb="FFF3D9D1"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFA8323E"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF2EFEB"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="17">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1"/>
+<xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"/>
+<xf numFmtId="0" fontId="0" fillId="5" borderId="0" xfId="0" applyFill="1"/>
+<xf numFmtId="0" fontId="0" fillId="6" borderId="0" xfId="0" applyFill="1"/>
+<xf numFmtId="0" fontId="0" fillId="7" borderId="0" xfId="0" applyFill="1"/>
+<xf numFmtId="166" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" textRotation="90"/></xf>
+<xf numFmtId="0" fontId="2" fillId="8" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="166" fontId="1" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" textRotation="90"/></xf>
+<xf numFmtId="164" fontId="2" fillId="8" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf numFmtId="0" fontId="2" fillId="8" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+function sheetXML(rows,{widths=[],freezeRows=1,freezeCols=0,filter=true,heights={}}={}){
+  let sd='';
+  rows.forEach((r,ri)=>{
+    sd+=`<row r="${ri+1}"${heights[ri]?` ht="${heights[ri]}" customHeight="1"`:''}>`;
+    r.forEach((c,ci)=>{
+      if(c==null||c==='')return; if(typeof c!=='object')c={v:c};
+      const ref=colL(ci)+(ri+1),s=c.s?` s="${c.s}"`:'';
+      if(c.v==null||c.v===''){if(c.s)sd+=`<c r="${ref}"${s}/>`;return}
+      if(typeof c.v==='number'&&isFinite(c.v))sd+=`<c r="${ref}"${s}><v>${c.v}</v></c>`;
+      else sd+=`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xesc(c.v)}</t></is></c>`;
+    });
+    sd+='</row>';
+  });
+  const fr=freezeRows,fc=freezeCols;
+  const pane=fr||fc?`<pane${fc?` xSplit="${fc}"`:''}${fr?` ySplit="${fr}"`:''} topLeftCell="${colL(fc)}${fr+1}" activePane="${fc&&fr?'bottomRight':fc?'topRight':'bottomLeft'}" state="frozen"/>`:'';
+  const ncol=Math.max(1,...rows.map(r=>r.length));
+  const af=filter&&rows.length>1?`<autoFilter ref="A1:${colL(ncol-1)}${rows.length}"/>`:'';
+  return {xml:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${widths.length?`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:''}<sheetData>${sd}</sheetData>${af}</worksheet>`,
+    filterRef:af?`$A$1:$${colL(ncol-1)}$${rows.length}`:null};
+}
+const xdate=v=>{const n=typeof v==='number'?v:dnum(v);return n==null?(v||null):{v:n+25569,s:XS.date}};
+const xmoney=v=>has(v)?{v:num(v),s:XS.money}:null;
+function xField(f,r){
+  const v=r[f.k]; if(v===''||v==null||(Array.isArray(v)&&!v.length))return null;
+  switch(f.t){
+    case 'date':return xdate(v);
+    case 'money':return xmoney(v)||v;
+    case 'num':case 'pct':return has(v)?num(v):v;
+    case 'multi':return v.join(', ');
+    case 'ref':{const o=S[f.ref].find(x=>x.id===v);return o?`${v} · ${lbl(o)}`:v}
+    default:return v;
+  }
+}
+const _div=document.createElement('div');
+function xComputed(html){
+  _div.innerHTML=html;
+  const bits=[..._div.querySelectorAll('.chip,.flag')].map(e=>e.textContent.trim()).filter(Boolean);
+  const t=bits.length?bits.join('; '):_div.textContent.trim();
+  if(/^-?\D{0,4}?-?[\d,]+(\.\d+)?$/.test(t)&&/\d/.test(t)&&!bits.length)return {v:parseFloat(t.replace(/[^\d.-]/g,'')),s:XS.money};
+  return t||null;
+}
+function buildXlsx(){
+  const an=analyze(), sheets=[], head=a=>a.map(v=>({v,s:XS.head}));
+  // Summary
+  const fi=Object.values(an.fundInfo),sum=k=>fi.reduce((a,f)=>a+f[k],0),p=S.project;
+  const ch=S.changes.filter(c=>c.status==='Approved'||c.status==='Implemented');
+  const ends=S.tasks.map(t=>dnum(t.end)).filter(x=>x!=null),fEnd=ends.length?Math.max(...ends):null,pEnd=dnum(p.end),chD=ch.reduce((a,c)=>a+num(c.daysDelta),0);
+  const st=Object.values(an.ts),cnt=s=>st.filter(t=>t.state===s).length;
+  const K=k=>({v:k,s:XS.bold}), sec=k=>[{v:k,s:XS.grp},{v:'',s:XS.grp}];
+  const sumRows=[head(['gantryPM export',`Generated ${new Date().toLocaleString()}`]),
+    sec('Project'),[K('Name'),p.name],[K('Sponsor / funder'),p.sponsor],[K('Owner'),an.P[p.owner]?`${p.owner} · ${lbl(an.P[p.owner])}`:p.owner],[K('Goal'),{v:p.goal,s:XS.wrap}],[K('Baseline start'),xdate(p.start)],[K('Baseline end'),xdate(p.end)],[K('Currency'),p.currency],[K('Notes & assumptions'),{v:p.notes,s:XS.wrap}],
+    sec('Money'),[K('Funding sources'),xmoney(S.sources.reduce((a,s)=>a+num(s.amount),0))],[K('Budgeted in lines'),xmoney(S.lines.reduce((a,l)=>a+num(l.budget),0))],[K('Requested'),xmoney(sum('req'))],[K('Approved'),xmoney(sum('ap'))],[K('Released (net of returns)'),xmoney(sum('rel')-sum('ret'))],[K('Committed'),xmoney(sum('com'))],[K('Invoiced'),xmoney(sum('inv'))],[K('Paid'),xmoney(sum('paid'))],[K('Approved change requests'),xmoney(ch.reduce((a,c)=>a+num(c.budgetDelta),0))],
+    sec('Schedule'),[K('Approved change days'),chD],[K('Forecast finish (latest task)'),xdate(fEnd)],[K('Slip vs adjusted baseline (days)'),fEnd!=null&&pEnd!=null?fEnd-(pEnd+chD):null],
+    sec('Status'),[K('Tasks done'),`${cnt('done')} of ${st.length}`],[K('In progress'),cnt('prog')],[K('Blocked'),cnt('blocked')],[K('Overdue'),cnt('late')],[K('Approvals pending'),S.approvals.filter(a=>(a.status||'Pending')==='Pending').length],[K('Milestones at risk / missed'),Object.values(an.ms).filter(m=>['At risk','Missed'].includes(m.st)).length]];
+  sheets.push({name:'Summary',...sheetXML(sumRows,{widths:[34,90],filter:false,freezeRows:1})});
+  // Gantt
+  const tasks=S.tasks.filter(t=>dnum(t.start)!=null&&dnum(t.end)!=null);
+  if(tasks.length){
+    const dts=[...tasks.flatMap(t=>[dnum(t.start),dnum(t.end)]),...S.milestones.map(m=>dnum(m.due)).filter(x=>x!=null)];
+    let w0=Math.min(...dts);w0-=(new Date(w0*DAY).getUTCDay()+6)%7;const wN=Math.max(...dts),weeks=[];for(let w=w0;w<=wN;w+=7)weeks.push(w);
+    const td=an.td,base=['ID','Task / milestone','Owner','Start','End','% done','State'];
+    const rows=[[...head(base),...weeks.map(w=>({v:w+25569,s:td>=w&&td<w+7?XS.today:XS.week}))]];
+    const taskRow=t=>{const s=an.ts[t.id],a=dnum(t.start),b=dnum(t.end);return [t.id,t.name,lbl(an.P[t.owner])||'',xdate(a),xdate(b),num(t.pct),s.label+(s.reasons.length?' — '+s.reasons.join('; '):''),...weeks.map(w=>a<=w+6&&b>=w?{v:'',s:XS[s.state]}:null)]};
+    const byStart=(a,b)=>dnum(a.start)-dnum(b.start);
+    [...S.milestones].sort((a,b)=>(dnum(a.due)??1e9)-(dnum(b.due)??1e9)).forEach(m=>{
+      const due=dnum(m.due),ms=an.ms[m.id];
+      rows.push([{v:m.id,s:XS.grp},{v:m.name||'',s:XS.grp},{v:lbl(an.P[m.owner])||'',s:XS.grp},{v:'',s:XS.grp},due!=null?{v:due+25569,s:XS.grpDate}:{v:'',s:XS.grp},{v:'',s:XS.grp},{v:ms.st,s:XS.grp},...weeks.map(w=>due!=null&&due>=w&&due<w+7?{v:'◆',s:XS.grpMark}:{v:'',s:XS.grp})]);
+      tasks.filter(t=>t.milestone===m.id).sort(byStart).forEach(t=>rows.push(taskRow(t)));
+    });
+    const loose=tasks.filter(t=>!an.M[t.milestone]).sort(byStart);
+    if(loose.length){rows.push([{v:'',s:XS.grp},{v:'No milestone',s:XS.grp},...Array(5+weeks.length).fill({v:'',s:XS.grp})]);loose.forEach(t=>rows.push(taskRow(t)))}
+    rows.push([]);rows.push([K('Legend')]);
+    ['done','prog','planned','blocked','late'].forEach(k=>rows.push([{v:'',s:XS[k]},SL[k]]));
+    rows.push([{v:'◆',s:XS.grpMark},'Milestone due · blue week header = this week']);
+    const sx=sheetXML(rows,{widths:[7,34,16,12,12,8,40,...weeks.map(()=>3.2)],freezeRows:1,freezeCols:2,filter:false,heights:{0:48}});
+    sheets.push({name:'Gantt',...sx});
+  }
+  // one sheet per section
+  for(const c of COLS){
+    const sc=SCHEMA[c],comp=sc.computed||[];
+    const rows=[head(['ID',...sc.fields.map(f=>f.l),...comp.map(x=>x.l+' (auto)')])];
+    S[c].forEach(r=>rows.push([r.id,...sc.fields.map(f=>xField(f,r)),...comp.map(x=>xComputed(x.f(r,an)))]));
+    const widths=[7,...sc.fields.map(f=>f.t==='date'?13:f.t==='money'?14:f.t==='num'||f.t==='pct'?10:Math.max(14,Math.round((f.w||170)/7))),...comp.map(()=>30)];
+    sheets.push({name:sc.label.replace(/[\[\]:*?/\\]/g,'-').slice(0,31),...sheetXML(rows,{widths})});
+  }
+  sheets.push({name:'Audit log',...sheetXML([head(['When','Change']),...S.audit.map(a=>[{v:Date.parse(a.t)/DAY+25569-new Date(a.t).getTimezoneOffset()/1440,s:XS.stamp},a.msg])],{widths:[18,90]})});
+  // package
+  const NS='http://schemas.openxmlformats.org';
+  const files=[
+    {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+    {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${sheets.some(s=>s.filterRef)?`<definedNames>${sheets.map((s,i)=>s.filterRef?`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xesc(s.name.replace(/'/g,"''"))}'!${s.filterRef}</definedName>`:'').join('')}</definedNames>`:''}</workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:XSTYLES},
+    ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:s.xml}))
+  ];
+  return zipBytes(files);
+}
+function download(bytes,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+const fileBase=()=>((S.project.name||'project').replace(/[^\w-]+/g,'_'))+'_'+diso(today());
+
+/* ============ sample ============ */
+function sample(){
+  const o=n=>diso(today()+n);
+  return norm({
+    project:{name:'Clinic Records Modernisation',sponsor:'State Health Innovation Fund',owner:'P1',start:o(-60),end:o(150),currency:'USD',
+      goal:'Move all four community clinics from paper to one shared electronic records system, with staff trained and patient check-in time cut by more than half.',
+      notes:'Assumes each clinic can release staff for two days of training. Grant money cannot pay salaries.'},
+    metrics:[{id:'K1',name:'Clinics live on electronic records',unit:'clinics',baseline:0,target:4,current:0,due:o(120)},{id:'K2',name:'Average patient check-in time',unit:'min',baseline:18,target:8,current:16,due:o(140)},{id:'K3',name:'Front-desk staff trained',unit:'%',baseline:0,target:95,current:20,due:o(115)}],
+    people:[{id:'P1',name:'Asha Rao',role:'Project lead',limit:10000,capacity:80},{id:'P2',name:'Daniel Kim',role:'Finance director',limit:100000,capacity:20},{id:'P3',name:'Maria Lopez',role:'Clinical operations',limit:5000,capacity:50},{id:'P4',name:'Tom Becker',role:'IT lead',limit:5000,capacity:60},{id:'P5',name:'Board of trustees',role:'Governance',limit:1000000}],
+    sources:[{id:'S1',name:'State health innovation grant',amount:250000,restrictions:'Capital, software and services only; no salaries',expiry:o(200)},{id:'S2',name:'Operating budget',amount:80000,restrictions:'Any eligible project cost',expiry:o(280)}],
+    lines:[{id:'L1',name:'Software licences',source:'S1',category:'Software',budget:90000},{id:'L2',name:'Clinic hardware',source:'S1',category:'Equipment',budget:70000},{id:'L3',name:'Implementation partner',source:'S1',category:'Services',budget:60000},{id:'L4',name:'Training & staff backfill',source:'S2',category:'Labour',budget:45000},{id:'L5',name:'Contingency',source:'S2',category:'Contingency',budget:25000}],
+    approvals:[
+      {id:'A1',title:'Grant budget sign-off',subject:'Funding',amount:250000,approver:'P5',order:1,status:'Approved',requested:o(-72),due:o(-58),decided:o(-55)},
+      {id:'A2',title:'Release software tranche',subject:'Funding',amount:90000,approver:'P2',order:2,status:'Approved',requested:o(-45),due:o(-32),decided:o(-34)},
+      {id:'A3',title:'Hardware purchase',subject:'Funding',amount:70000,approver:'P2',order:2,status:'Pending',requested:o(-6),due:o(6)},
+      {id:'A4',title:'Implementation partner contract',subject:'Scope',amount:60000,approver:'P2',order:3,status:'Approved w/ conditions',requested:o(-32),due:o(-20),decided:o(-19),conditions:'Fixed price; 10% retention until all clinics live'},
+      {id:'A5',title:'Pilot go-live sign-off',subject:'Milestone sign-off',approver:'P3',order:4,status:'Pending',requested:o(30),due:o(42)},
+      {id:'A6',title:'Data migration plan',subject:'Task',approver:'P4',order:3,status:'Approved',requested:o(-22),due:o(-12),decided:o(-13)},
+      {id:'A7',title:'Training backfill overtime',subject:'Funding',amount:45000,approver:'P1',order:2,status:'Pending',requested:o(-14),due:o(-2)}],
+    funds:[
+      {id:'F1',title:'Software licences',line:'L1',approval:'A2',requested:90000,approved:90000,released:90000,committed:90000,invoiced:45000,spent:45000,requestDate:o(-46),releaseDate:o(-31),expiry:o(200)},
+      {id:'F2',title:'Clinic hardware',line:'L2',approval:'A3',requested:70000,requestDate:o(-6),expiry:o(200)},
+      {id:'F3',title:'Implementation, phase 1',line:'L3',approval:'A4',requested:30000,approved:30000,released:30000,committed:30000,invoiced:20000,spent:20000,requestDate:o(-30),releaseDate:o(-18),expiry:o(200)},
+      {id:'F4',title:'Implementation, phase 2',line:'L3',approval:'A4',requested:30000,approved:30000,released:0,requestDate:o(-30),expiry:o(200),trigger:'M2'},
+      {id:'F5',title:'Training backfill',line:'L4',approval:'A7',requested:45000,requestDate:o(-14),expiry:o(280)}],
+    milestones:[
+      {id:'M1',name:'Contracts & licences in place',due:o(-15),owner:'P1',acceptance:'Partner contract signed; licences provisioned',signoff:'A4'},
+      {id:'M2',name:'Pilot clinic live',due:o(42),owner:'P3',acceptance:'Clinic A on the new system for 2 weeks with <2% record errors',signoff:'A5'},
+      {id:'M3',name:'All clinics live',due:o(122),owner:'P1',acceptance:'All 4 clinics live; paper intake retired'},
+      {id:'M4',name:'Project close-out',due:o(148),owner:'P2',acceptance:'Final reconciliation done; unspent funds returned to funder'}],
+    tasks:[
+      {id:'T1',name:'Select records vendor',owner:'P1',milestone:'M1',start:o(-60),end:o(-42),gate:'None',deps:[],pct:100},
+      {id:'T2',name:'Procure software licences',owner:'P4',milestone:'M1',start:o(-33),end:o(-20),gate:'$ + Approval',fund:'F1',cost:90000,approval:'A2',deps:['T1'],pct:100},
+      {id:'T3',name:'Sign implementation contract',owner:'P1',milestone:'M1',start:o(-30),end:o(-18),gate:'Approval only',approval:'A4',deps:['T1'],pct:100},
+      {id:'T4',name:'Data migration design',owner:'P4',milestone:'M2',start:o(-17),end:o(-4),gate:'Approval only',approval:'A6',deps:['T3'],pct:100},
+      {id:'T5',name:'Lab system interface',owner:'P4',milestone:'M2',start:o(-14),end:o(-3),gate:'$ only',fund:'F3',cost:10000,deps:['T3'],external:'Lab vendor API keys',pct:60},
+      {id:'T6',name:'Configure system for pilot',owner:'P4',milestone:'M2',start:o(-3),end:o(18),gate:'$ only',fund:'F3',cost:20000,deps:['T4'],pct:35},
+      {id:'T7',name:'Buy clinic hardware',owner:'P4',milestone:'M2',start:o(2),end:o(16),gate:'$ + Approval',fund:'F2',cost:40000,approval:'A3',deps:['T2'],pct:0},
+      {id:'T8',name:'Pilot staff training',owner:'P3',milestone:'M2',start:o(12),end:o(28),gate:'$ only',fund:'F5',cost:15000,deps:['T6'],pct:0},
+      {id:'T9',name:'Pilot go-live',owner:'P3',milestone:'M2',start:o(30),end:o(40),gate:'None',deps:['T5','T7','T8'],pct:0},
+      {id:'T10',name:'Roll out to clinics B–D',owner:'P3',milestone:'M3',start:o(46),end:o(112),gate:'$ only',fund:'F4',cost:30000,deps:['T9'],pct:0},
+      {id:'T11',name:'Retire paper intake',owner:'P3',milestone:'M3',start:o(108),end:o(120),gate:'None',deps:['T10'],pct:0},
+      {id:'T12',name:'Final reconciliation & return of funds',owner:'P2',milestone:'M4',start:o(126),end:o(146),gate:'None',deps:['T11'],pct:0}],
+    risks:[
+      {id:'R1',kind:'Risk',title:'Hardware lead time longer than 6 weeks',likelihood:'High',impact:'Medium',owner:'P4',task:'T7',mitigation:'Pre-order critical units as soon as A3 is approved',status:'Open'},
+      {id:'R2',kind:'Issue',title:'Lab vendor slow to issue API keys',likelihood:'High',impact:'High',owner:'P4',task:'T5',mitigation:'Escalated to vendor account manager',status:'Mitigating'},
+      {id:'R3',kind:'Assumption',title:'Clinic staff can be released for 2 days of training',likelihood:'Low',impact:'Medium',owner:'P3',task:'T8',mitigation:'Backfill funded from F5',status:'Open'}],
+    changes:[{id:'C1',title:'Add barcode scanners at clinic D',scope:'4 extra scanners plus set-up',budgetDelta:8000,daysDelta:5,status:'Proposed'}],
+    audit:[{t:new Date().toISOString(),msg:'Sample project loaded'}]
+  });
+}
+
+/* ============ init ============ */
+applyTheme();
+if(!hasData())ui.sec='project';
+render();
+saveIndex(); // persist the index on first run / after migration
+fsUI();fsInit();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){} // ask the browser not to evict our data
+</script>
+</body>
+</html>
