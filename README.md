@@ -19,6 +19,10 @@ No install, no server, no internet connection, no account. Open `gantryPM.html` 
 
 ---
 
+![gantryPM Gantt Chart Screenshot](docs/screenshot.png)
+
+---
+
 ## Contents
 
 - [What's New](#-whats-new)
